@@ -1,0 +1,50 @@
+mutation CreateSeedData @transaction @auth(level: PUBLIC, insecureReason: "This mutation is used to populate the database with seed data and is safe to expose to the public.") {
+  user_insertMany(data: [
+    {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      username: "demouser1",
+      email: "demouser1@example.com",
+      createdAt: "2024-04-26T12:00:00Z"
+    },
+    {
+      id: "550e8400-e29b-41d4-a716-446655440001",
+      username: "demouser2",
+      email: "demouser2@example.com",
+      createdAt: "2024-04-26T13:00:00Z"
+    }
+  ])
+  report_insertMany(data: [
+    {
+      id: "650e8400-e29b-41d4-a716-446655440000",
+      authorId: "550e8400-e29b-41d4-a716-446655440000",
+      title: "Example report from demouser1",
+      status: "open",
+      createdAt: "2024-04-26T14:00:00Z"
+    },
+    {
+      id: "650e8400-e29b-41d4-a716-446655440001",
+      authorId: "550e8400-e29b-41d4-a716-446655440001",
+      title: "Example report from demouser2",
+      status: "closed",
+      createdAt: "2024-04-26T15:00:00Z"
+    }
+  ])
+  chatMessage_insertMany(data: [
+    {
+      id: "750e8400-e29b-41d4-a716-446655440000",
+      senderId: "550e8400-e29b-41d4-a716-446655440000",
+      isAI: false,
+      messageText: "Example chat message from demouser1",
+      timestamp: "2024-04-26T16:00:00Z",
+      conversationId: "850e8400-e29b-41d4-a716-446655440000"
+    },
+    {
+      id: "750e8400-e29b-41d4-a716-446655440001",
+      senderId: "550e8400-e29b-41d4-a716-446655440001",
+      isAI: true,
+      messageText: "Example chat message from demouser2",
+      timestamp: "2024-04-26T17:00:00Z",
+      conversationId: "850e8400-e29b-41d4-a716-446655440001"
+    }
+  ])
+}
