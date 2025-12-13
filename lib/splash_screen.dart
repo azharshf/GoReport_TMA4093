@@ -1,3 +1,10 @@
+import 'package:flutter/material.dart';
+import 'dart:async';
+import 'onboarding_screen.dart'; // Links to the next screen
+
+// Define Colors locally so this file is self-contained
+const Color kLimeGreen = Color(0xFFC0E945);
+
 class SplashScreen extends StatefulWidget {
   @override
   _SplashScreenState createState() => _SplashScreenState();
@@ -21,14 +28,17 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        // Replace with your actual logo asset
         child: Image.asset(
-          'assets/logo.png', 
-          width: 150, 
+          'assets/logo.png',
+          width: 150,
           height: 150,
           errorBuilder: (context, error, stackTrace) {
-            // Fallback if image isn't added yet
-            return Text("GR Logo", style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: kLimeGreen));
+            // Fallback text if the image asset is missing
+            return Text(
+              "GR",
+              style: TextStyle(
+                  fontSize: 80, fontWeight: FontWeight.w900, color: kLimeGreen),
+            );
           },
         ),
       ),

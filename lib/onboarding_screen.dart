@@ -1,3 +1,10 @@
+import 'package:flutter/material.dart';
+
+// Define Colors here so they are available to this screen
+const Color kLimeGreen = Color(0xFFC0E945);
+const Color kDarkBlue = Color(0xFF1E1E2C);
+const Color kGreyBg = Color(0xFFF3F4F6);
+
 class OnboardingScreen extends StatefulWidget {
   @override
   _OnboardingScreenState createState() => _OnboardingScreenState();
@@ -11,18 +18,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   List<Map<String, String>> contents = [
     {
       "title": "Automate Your Reporting",
-      "desc": "Leverage AI to instantly turn meeting notes and photos into structured, professional documents.",
-      "image": "", // Leave empty for the grey placeholder style
+      "desc":
+          "Leverage AI to instantly turn meeting notes and photos into structured, professional documents.",
+      "image": "",
     },
     {
-      "title": "Automate Your Reporting", // Text from your image (usually this changes)
-      "desc": "Leverage AI to instantly turn meeting notes and photos into structured, professional documents.",
+      "title": "Automate Your Reporting",
+      "desc":
+          "Leverage AI to instantly turn meeting notes and photos into structured, professional documents.",
       "image": "",
     },
     {
       "title": "Organize Events & Collaborate",
-      "desc": "", // The last slide has no description in your image
-      "image": "assets/onboarding_bg.png", // The phone mockup
+      "desc": "",
+      "image": "assets/onboarding_bg.png",
     },
   ];
 
@@ -34,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: [
           // 1. TOP SECTION (Image/Placeholder)
           Expanded(
-            flex: 6, // Takes up 60% of screen
+            flex: 6,
             child: PageView.builder(
               controller: _controller,
               onPageChanged: (index) {
@@ -48,8 +57,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   color: kGreyBg,
                   width: double.infinity,
                   child: contents[index]['image']!.isNotEmpty
-                      ? Image.asset(contents[index]['image']!, fit: BoxFit.cover)
-                      : Center(child: Icon(Icons.image, size: 50, color: Colors.grey[400])),
+                      ? Image.asset(
+                          contents[index]['image']!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (c, e, s) => Icon(Icons.broken_image,
+                              size: 50, color: Colors.grey),
+                        )
+                      : Center(
+                          child: Icon(Icons.image,
+                              size: 50, color: Colors.grey[400])),
                 );
               },
             ),
@@ -57,17 +73,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
           // 2. BOTTOM SECTION (Text & Controls)
           Expanded(
-            flex: 4, // Takes up 40% of screen
+            flex: 4,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 30, vertical: 20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
+                borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(30),
+                    topRight: Radius.circular(30)),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Progress Bar (The Green Line)
+                  // Progress Bar
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
@@ -75,7 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       (index) => buildDot(index, context),
                     ),
                   ),
-                  
+
                   SizedBox(height: 20),
 
                   // Title
@@ -83,11 +101,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     contents[_currentIndex]['title']!,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: kDarkBlue,
-                      height: 1.2
-                    ),
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: kDarkBlue,
+                        height: 1.2),
                   ),
 
                   // Description
@@ -109,7 +126,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                   // BOTTOM BUTTON LOGIC
                   _currentIndex == contents.length - 1
-                      // "Get Started" Button (Last Page)
+                      // "Get Started" Button
                       ? Column(
                           children: [
                             SizedBox(
@@ -117,7 +134,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               height: 55,
                               child: ElevatedButton(
                                 onPressed: () {
-                                  // Navigate to Login/Home
+                                  // Add navigation to login page here later
+                                  print("Go to Login");
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: kLimeGreen,
@@ -128,29 +146,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 ),
                                 child: Text(
                                   "Get Started",
-                                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ),
                             SizedBox(height: 15),
                             GestureDetector(
-                               onTap: () {},
-                               child: RichText(
-                                 text: TextSpan(
-                                   text: "Have an account? ",
-                                   style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                                   children: [
-                                     TextSpan(
-                                       text: "Login",
-                                       style: TextStyle(color: kLimeGreen, fontWeight: FontWeight.bold),
-                                     )
-                                   ]
-                                 ),
-                               ),
+                              onTap: () {
+                                print("Go to Login");
+                              },
+                              child: RichText(
+                                text: TextSpan(
+                                    text: "Have an account? ",
+                                    style: TextStyle(
+                                        color: Colors.grey[600], fontSize: 12),
+                                    children: [
+                                      TextSpan(
+                                        text: "Login",
+                                        style: TextStyle(
+                                            color: kLimeGreen,
+                                            fontWeight: FontWeight.bold),
+                                      )
+                                    ]),
+                              ),
                             )
                           ],
                         )
-                      // Circular Arrow Button (Pages 1 & 2)
+                      // Arrow Button
                       : GestureDetector(
                           onTap: () {
                             _controller.nextPage(
@@ -165,7 +190,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               color: kLimeGreen,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.arrow_forward, color: Colors.black, size: 30),
+                            child: Icon(Icons.arrow_forward,
+                                color: Colors.black, size: 30),
                           ),
                         ),
                 ],
@@ -177,11 +203,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Helper widget to build the progress lines
   Container buildDot(int index, BuildContext context) {
     return Container(
       height: 4,
-      width: _currentIndex == index ? 40 : 40, // Keeps them same width based on your design
+      width: _currentIndex == index ? 40 : 40,
       margin: EdgeInsets.only(right: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
