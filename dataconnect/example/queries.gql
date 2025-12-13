@@ -1,0 +1,37 @@
+mutation CreateReport($title: String!, $status: String!, $createdAt: Timestamp!, $authorId: UUID!, $category: String, $description: String, $reportData: String, $lastEditedAt: Timestamp) @auth(level: USER) {
+  report_insert(data: {title: $title, status: $status, createdAt: $createdAt, authorId: $authorId, category: $category, description: $description, reportData: $reportData, lastEditedAt: $lastEditedAt})
+}
+
+query GetReport($id: UUID!) @auth(level: USER) {
+  report(id: $id) {
+    id
+    title
+    status
+    createdAt
+    author {
+      id
+      username
+    }
+    category
+    description
+    reportData
+    lastEditedAt
+  }
+}
+
+mutation UpdateReport($id: UUID!, $title: String, $status: String, $category: String, $description: String, $reportData: String, $lastEditedAt: Timestamp) @auth(level: USER) {
+  report_update(id: $id, data: {title: $title, status: $status, category: $category, description: $description, reportData: $reportData, lastEditedAt: $lastEditedAt})
+}
+
+query ListReports @auth(level: USER) {
+  reports {
+    id
+    title
+    status
+    createdAt
+    author {
+      id
+      username
+    }
+  }
+}

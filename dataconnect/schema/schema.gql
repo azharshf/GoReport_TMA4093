@@ -1,0 +1,45 @@
+type User @table {
+  username: String!
+  email: String!
+  createdAt: Timestamp!
+  displayName: String
+  profilePictureURL: String
+  lastLogin: Timestamp
+}
+
+type Report @table {
+  title: String!
+  createdAt: Timestamp!
+  status: String!
+  description: String
+  reportData: String
+  category: String
+  lastEditedAt: Timestamp
+  author: User
+}
+
+type ChatMessage @table {
+  messageText: String!
+  timestamp: Timestamp!
+  isAI: Boolean!
+  sender: User
+  conversationId: UUID
+}
+
+type ReportAttachment @table {
+  fileURL: String!
+  fileName: String!
+  fileType: String!
+  uploadedAt: Timestamp!
+  description: String
+  report: Report
+}
+
+type AIInteraction @table {
+  prompt: String!
+  response: String!
+  timestamp: Timestamp!
+  interactionType: String!
+  user: User
+  report: Report
+}
