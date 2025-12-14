@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'signup_screen.dart'; // Links to Sign Up
 import 'forgot_password_selection_screen.dart'; // Links to Forgot Password Flow
-import 'home_screen.dart'; // Links to Dashboard
+import '../admin/admin_home_screen.dart'; // Links to Dashboard
 
 // Colors
 const Color kLimeGreen = Color(0xFFC0E945);

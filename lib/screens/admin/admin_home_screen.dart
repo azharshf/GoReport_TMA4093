@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shimmer/shimmer.dart';
 import 'dart:math';
-import 'profile_screen.dart'; // Ensure you have created this file
+import '../admin/admin_profile_screen.dart'; // Ensure you have created this file
 
 // Colors based on your design
 const Color kLimeGreen = Color(0xFFC0E945);

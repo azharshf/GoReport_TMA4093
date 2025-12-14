@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'login_screen.dart'; // IMPORTANT: Imports your Login Screen
+import '../auth/login_screen.dart'; // IMPORTANT: Imports your Login Screen
 
 // Unified Color Constants
 const Color kLimeGreen = Color(0xFFC0E945);

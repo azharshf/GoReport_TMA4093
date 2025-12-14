@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'language_service.dart';
+import '../../services/language_service.dart';
 
 class ChangeLanguageScreen extends StatefulWidget {
   const ChangeLanguageScreen({super.key});

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'splash_screen.dart';
-import 'language_service.dart'; // Import the service created in step 2
+import 'screens/common/splash_screen.dart'; 
+import 'services/language_service.dart'; 
 
 void main() async {
   // 1. Ensure Flutter bindings are initialized (Required for async code in main)

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'home_screen.dart'; // Links to Dashboard
+import 'package:go_report/screens/admin/admin_home_screen.dart'; 
 
 // Colors
 const Color kLimeGreen = Color(0xFFC0E945);

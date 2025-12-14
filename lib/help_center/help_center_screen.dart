@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../language_service.dart'; // Keep if using localization
+import '../services/language_service.dart'; // Keep if using localization
 import 'faq_detail_screen.dart';
 import 'contact_support_screen.dart';
 import 'ai_chat_screen.dart';
