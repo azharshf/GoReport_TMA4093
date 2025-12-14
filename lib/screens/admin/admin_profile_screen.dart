@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart'; 
-import 'help_center/help_center_screen.dart'; 
-import 'data_security_screen.dart';
-import 'change_language_screen.dart'; // Import the new screen
-import 'language_service.dart'; // Import the service
+import '../auth/login_screen.dart'; 
+import '../../help_center/help_center_screen.dart'; 
+import '../../data_security_screen.dart';
+import '../common/change_language_screen.dart'; // Import the new screen
+import '../../services/language_service.dart'; // Import the service
 
 // Colors
 const Color kLimeGreen = Color(0xFFC0E945);

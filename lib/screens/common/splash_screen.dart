@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding_screen.dart';
-import 'login_screen.dart'; // UNCOMMENTED THIS
+import '../auth/login_screen.dart'; 
 
 const Color kLimeGreen = Color(0xFFC0E945);
 

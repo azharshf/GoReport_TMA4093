@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../language_service.dart';
+import '../services/language_service.dart'; 
 
 const Color kLimeGreen = Color(0xFFC0E945);
 const Color kDarkBlue = Color(0xFF1E1E2C);

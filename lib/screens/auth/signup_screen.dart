@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart'; // Links back to Sign In
-import 'verification_screen.dart'; // Links forward to Verification
+import '../../verification_screen.dart'; // Links forward to Verification
 
 // Colors
 const Color kLimeGreen = Color(0xFFC0E945);

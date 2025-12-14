@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'language_service.dart';
+import 'services/language_service.dart'; 
 
 const Color kDarkBlue = Color(0xFF1E1E2C);
 const Color kLimeGreen = Color(0xFFC0E945);
