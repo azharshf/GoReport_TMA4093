@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:shimmer/shimmer.dart';
 import 'dart:math';
 import '../admin/admin_profile_screen.dart'; // Ensure you have created this file
+import 'package:go_report/screens/admin/admin_program_schedule.dart';
 
 // Colors based on your design
 const Color kLimeGreen = Color(0xFFC0E945);
@@ -97,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox.shrink(),
 
           // Index 3: Docs Placeholder
-          const Center(child: Text("Documents Coming Soon")),
+          const ProgramSchedule(),
 
           // Index 4: Profile Screen (Imported from profile_screen.dart)
           const ProfileScreen(),
