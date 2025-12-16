@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart'; // Import Google Fonts
 import '../auth/login_screen.dart'; 
 import '../../help_center/help_center_screen.dart'; 
 import '../../data_security_screen.dart';
-import '../common/change_language_screen.dart'; // Import the new screen
-import '../../services/language_service.dart'; // Import the service
+import '../common/change_language_screen.dart'; 
+import '../../services/language_service.dart'; 
 
 // Colors
 const Color kLimeGreen = Color(0xFFC0E945);
@@ -16,11 +17,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Wrap with ValueListenableBuilder so the screen rebuilds when language changes
     return ValueListenableBuilder<Language>(
       valueListenable: languageNotifier,
       builder: (context, language, child) {
-        // Helper for translation
         String t(String key) => AppLocalizations.t(key, language.languageCode);
 
         return Scaffold(
@@ -30,14 +29,18 @@ class ProfileScreen extends StatelessWidget {
             elevation: 0,
             automaticallyImplyLeading: false,
             title: Text(
-              t('profile'), // Translated
-              style: const TextStyle(
-                  fontSize: 28, fontWeight: FontWeight.bold, color: kDarkBlue),
+              t('profile'),
+              style: GoogleFonts.poppins( // Applied Poppins
+                fontSize: 28, 
+                fontWeight: FontWeight.bold, 
+                color: kDarkBlue
+              ),
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.search, color: Colors.black, size: 28),
+                icon: const Icon(Icons.search, color: kDarkBlue, size: 28),
                 onPressed: () {},
+                tooltip: 'Search', // UX: Added tooltip
               ),
               const SizedBox(width: 10),
             ],
@@ -47,69 +50,78 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Avatar
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    shape: BoxShape.circle,
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // 2. Name, Email
+                // 1. Profile Header
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    // Avatar with border
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        shape: BoxShape.circle,
+                        border: Border.all(color: kLimeGreen, width: 2), // Visual pop
+                        image: const DecorationImage(
+                           image: NetworkImage("https://i.pravatar.cc/300"), // Placeholder
+                           fit: BoxFit.cover
+                        )
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    // Name & Email
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             "Raynold\nAnak Kabai",
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
+                            style: GoogleFonts.poppins(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
                               color: kDarkBlue,
-                              height: 1.1,
+                              height: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           Text(
                             "100853@siswa.unimas.my",
-                            style: TextStyle(
-                                fontSize: 14, color: Colors.grey[600]),
+                            style: GoogleFonts.poppins(
+                                fontSize: 12, color: Colors.grey[600]),
                           ),
                         ],
                       ),
                     ),
-                    Row(
-                      children: [
-                        _buildActionButton(Icons.notifications_outlined, () {}),
-                        const SizedBox(width: 10),
-                        _buildActionButton(Icons.edit_outlined, () {}),
-                      ],
-                    ),
+                  ],
+                ),
+                
+                const SizedBox(height: 20),
+                
+                // Quick Actions
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                     _buildQuickAction(Icons.edit_outlined, "Edit Profile", () {}),
+                     _buildQuickAction(Icons.notifications_outlined, "Notifictions", () {}),
                   ],
                 ),
 
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
+                Divider(color: Colors.grey[100], thickness: 2),
+                const SizedBox(height: 20),
 
-                // 3. Menu Options
+                // 2. Menu Options
                 _buildMenuItem(
                   icon: Icons.verified,
                   iconColor: Colors.white,
                   iconBgColor: const Color(0xFF2ECC71),
-                  text: t('upgrade'), // Translated
+                  text: t('upgrade'),
                   onTap: () {},
                 ),
                 
-                // --- NEW SETTING: CHANGE LANGUAGE ---
                 _buildMenuItem(
-                  icon: Icons.language, // Globe icon
-                  text: t('change_lang'), // Translated "Change Language"
+                  icon: Icons.language,
+                  text: t('change_lang'),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -118,11 +130,10 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
-                // ------------------------------------
 
                 _buildMenuItem(
                   icon: Icons.support_agent,
-                  text: t('help_center'), // Translated
+                  text: t('help_center'),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -133,12 +144,12 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 _buildMenuItem(
                   icon: Icons.star_border,
-                  text: t('rate_app'), // Translated
+                  text: t('rate_app'),
                   onTap: () {},
                 ),
                 _buildMenuItem(
                   icon: Icons.visibility_outlined,
-                  text: t('privacy'), // Translated
+                  text: t('privacy'),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -150,15 +161,23 @@ class ProfileScreen extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                // 4. Logout Button
+                // 3. Logout Button
                 _buildMenuItem(
                   icon: Icons.logout,
                   iconColor: kRedLogout,
                   iconBgColor: kRedLogout.withOpacity(0.1),
-                  text: t('logout'), // Translated
+                  text: t('logout'),
                   textColor: kRedLogout,
                   onTap: () => _showLogoutDialog(context, t),
                 ),
+                
+                const SizedBox(height: 30),
+                Center(
+                  child: Text(
+                    "Version 1.0.2",
+                    style: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 12),
+                  ),
+                )
               ],
             ),
           ),
@@ -167,22 +186,28 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // Helper for Action Buttons
-  Widget _buildActionButton(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
+  Widget _buildQuickAction(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(
+        width: 140,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
           color: kGreyIconBg,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(15),
         ),
-        child: Icon(icon, color: kDarkBlue, size: 24),
+        child: Column(
+          children: [
+            Icon(icon, color: kDarkBlue, size: 24),
+            const SizedBox(height: 5),
+            Text(label, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500))
+          ],
+        ),
       ),
     );
   }
 
-  // Helper for Menu List Items
   Widget _buildMenuItem({
     required IconData icon,
     required String text,
@@ -192,79 +217,114 @@ class ProfileScreen extends StatelessWidget {
     Color textColor = kDarkBlue,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            color: iconBgColor,
-            shape: BoxShape.circle,
+      padding: const EdgeInsets.only(bottom: 16), // Increased spacing
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell( // UX: Added Ripple effect
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: iconColor, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: GoogleFonts.poppins(
+                        fontSize: 16, fontWeight: FontWeight.w500, color: textColor),
+                  ),
+                ),
+                Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[300]),
+              ],
+            ),
           ),
-          child: Icon(icon, color: iconColor, size: 24),
         ),
-        title: Text(
-          text,
-          style: TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w600, color: textColor),
-        ),
-        trailing:
-            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-        onTap: onTap,
       ),
     );
   }
 
-  // Logout Dialog
   void _showLogoutDialog(BuildContext context, Function t) {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: Colors.white,
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: kRedLogout.withOpacity(0.1),
+                  shape: BoxShape.circle
+                ),
+                child: const Icon(Icons.logout, color: kRedLogout, size: 32),
+              ),
+              const SizedBox(height: 20),
               Text(
-                t('logout_confirm'), // Translated
+                t('logout'),
+                style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                t('logout_confirm'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
               ),
               const SizedBox(height: 30),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const LoginScreen()),
-                      (route) => false,
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kRedLogout,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+                      ),
+                      child: Text(t('cancel'), style: GoogleFonts.poppins(color: Colors.grey[600], fontWeight: FontWeight.w600)),
+                    ),
                   ),
-                  child: Text(
-                    t('logout'), // Translated
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                         Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const LoginScreen()),
+                          (route) => false,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kRedLogout,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text(
+                        t('logout'),
+                        style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 15),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(t('cancel'), style: const TextStyle(color: Colors.grey)),
-              ),
+                ],
+              )
             ],
           ),
         ),

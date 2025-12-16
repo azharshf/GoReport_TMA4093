@@ -1,431 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:intl/intl.dart'; 
+import 'dart:async';
 
-// Define the primary green color used across the design
 const Color primaryGreen = Color(0xFF67E83D);
+const Color kDarkBlue = Color(0xFF1E1E2C);
 
-// Note: We're not using the 'intl' package for formatting the date/time strings
-// in this version, as they are already provided in the mock data.
-
-final List<Map<String, dynamic>> _programs = [
-  {
-    "title": "Annual Board Meeting",
-    "type": "Event",
-    "status": "Upcoming",
-    "date": "2024-03-15",
-    "time": "10:00 AM",
-    "description": "Quarterly review and strategic planning session.", // NEW FIELD
-    "visibility": "Public",
-    "isActive": true,
-    "isExpanded": false,
-  },
-  {
-    "title": "Team Building Workshop",
-    "type": "Training",
-    "status": "Completed",
-    "date": "2024-02-20",
-    "time": "02:00 PM",
-    "description": "Fun activities to enhance team cohesion and communication.", // NEW FIELD
-    "visibility": "Team",
-    "isActive": false,
-    "isExpanded": false,
-  },
-  {
-    "title": "Product Launch Event",
-    "type": "Project",
-    "status": "Upcoming",
-    "date": "2024-03-25",
-    "time": "09:00 AM",
-    "description": "Introducing the new flagship product to partners and media.", // NEW FIELD
-    "visibility": "Private",
-    "isActive": true,
-    "isExpanded": false,
-  },
-  {
-    "title": "Training Session",
-    "type": "Training",
-    "status": "Completed",
-    "date": "2024-02-10",
-    "time": "11:00 AM",
-    "description": "In-depth training on new CRM software features.", // NEW FIELD
-    "visibility": "Team",
-    "isActive": false,
-    "isExpanded": false,
-  },
-  {
-    "title": "Client Presentation",
-    "type": "Meeting",
-    "status": "Upcoming",
-    "date": "2024-03-30",
-    "time": "03:00 PM",
-    "description": "Final review of the project proposal with key clients.", // NEW FIELD
-    "visibility": "Public",
-    "isActive": true,
-    "isExpanded": false,
-  },
-];
-
-// 1. The Add Program Form (Modal Bottom Sheet)
-class _CreateProgramSheet extends StatefulWidget {
-  const _CreateProgramSheet();
-
-  @override
-  State<_CreateProgramSheet> createState() => __CreateProgramSheetState();
-}
-
-class __CreateProgramSheetState extends State<_CreateProgramSheet> {
-  String _selectedStatus = 'Upcoming'; // Default status
-
-  Widget _buildStatusButton(String status, bool isSelected) {
-    return Expanded(
-      child: TextButton(
-        onPressed: () {
-          setState(() {
-            _selectedStatus = status;
-          });
-        },
-        style: TextButton.styleFrom(
-          backgroundColor: isSelected ? primaryGreen : Colors.grey.shade200,
-          foregroundColor: isSelected ? Colors.white : Colors.black87,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          elevation: 0,
-        ),
-        child: Text(
-          status,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
-
-  // FIX APPLIED HERE: Added 'required' to 'label' and 'hint'
-  Widget _buildTextField({required String label, required String hint, IconData? icon}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            maxLines: label == 'Description' ? 5 : 1,
-            decoration: InputDecoration(
-              hintText: hint,
-              suffixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: primaryGreen, width: 2),
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // --- Header ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Create Program',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-            const Divider(height: 20),
-
-            // --- Title Field ---
-            _buildTextField(label: 'Title', hint: 'Program title...'),
-
-            // --- Date & Time Fields (Side by side) ---
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTextField(label: 'Date', hint: '-/-', icon: Icons.calendar_today_outlined),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildTextField(label: 'Time', hint: '00:00 AM'),
-                ),
-              ],
-            ),
-
-            // --- Description Field ---
-            _buildTextField(label: 'Description', hint: 'Program description...'),
-
-            // --- Status Buttons ---
-            const Text(
-              'Status',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _buildStatusButton('Upcoming', _selectedStatus == 'Upcoming'),
-                const SizedBox(width: 16),
-                _buildStatusButton('Completed', _selectedStatus == 'Completed'),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // --- Create Program Button ---
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Handle program creation logic here
-                  Navigator.pop(context); // Close the modal after submission
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryGreen,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Create Program',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// 2. The Program Card Widget (No change needed here, keeping for completeness)
-class _ProgramCard extends StatefulWidget {
-  final Map<String, dynamic> program;
-
-  const _ProgramCard({required this.program});
-
-  @override
-  State<_ProgramCard> createState() => _ProgramCardState();
-}
-
-class _ProgramCardState extends State<_ProgramCard> {
-  // State to track if this specific card is expanded
-  bool _isExpanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    // Access data using keys from the map
-    final String statusText = widget.program['status'] as String;
-    final bool isUpcoming = statusText == 'Upcoming';
-
-    // Determine badge color based on status
-    final Color badgeColor = isUpcoming ? Colors.orange.shade100 : Colors.lightGreen.shade100;
-    final Color textColor = isUpcoming ? Colors.amber.shade700 : Colors.green.shade700;
-    
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: BorderSide(color: Colors.grey.shade200, width: 1),
-      ),
-      child: InkWell(
-        // Use InkWell to handle the tap event on the entire card
-        onTap: () {
-          setState(() {
-            _isExpanded = !_isExpanded;
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // --- ROW 1: Title, Badge, and Toggle Icon ---
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.program['title'] as String,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: Colors.grey.shade600,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-
-              // --- ROW 2: Date, Time, and Status Badge ---
-              Row(
-                children: [
-                  Text(
-                    '${widget.program['date']} • ${widget.program['time']}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      statusText,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              
-              // --- CONDITIONAL EXPANDED CONTENT ---
-              if (_isExpanded)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Divider(height: 24, thickness: 1, color: Colors.black12),
-                    
-                    // Description
-                    const Text(
-                      'Description:',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.program['description'] as String,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Action Buttons Row
-                    Row(
-                      children: [
-                        // Completed Button
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              // Handle mark completed action
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryGreen,
-                              foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: const Text('Completed', style: TextStyle(fontSize: 14)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Edit Button
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              // Handle edit action
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey.shade200,
-                              foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: const Text('Edit', style: TextStyle(fontSize: 14)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Delete Button (Icon Button)
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade100,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: IconButton(
-                            onPressed: () {
-                              // Handle delete action
-                            },
-                            icon: const Icon(Icons.delete_outline, color: Colors.red),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// 3. The Main Screen Widget (ProgramSchedule)
+// ---------------------------------------------------------
+// 1. MAIN SCREEN
+// ---------------------------------------------------------
 class ProgramSchedule extends StatefulWidget {
   const ProgramSchedule({super.key});
 
@@ -435,48 +19,397 @@ class ProgramSchedule extends StatefulWidget {
 
 class _ProgramScheduleState extends State<ProgramSchedule> {
   String _activeFilter = 'All';
+  String _searchQuery = '';
+  bool _isLoading = true;
+  
+  final TextEditingController _searchController = TextEditingController();
 
-  // Function to show the Create Program modal sheet
-  void _showCreateProgramSheet() {
+  // Mock Data
+  final List<Map<String, dynamic>> _programs = [
+    {
+      "id": "1",
+      "title": "Annual Board Meeting",
+      "type": "Event",
+      "status": "Upcoming",
+      "date": "2024-03-15",
+      "time": "10:00 AM",
+      "description": "Quarterly review and strategic planning session.",
+      "isActive": true,
+    },
+    {
+      "id": "2",
+      "title": "Team Building Workshop",
+      "type": "Training",
+      "status": "Completed",
+      "date": "2024-02-20",
+      "time": "02:00 PM",
+      "description": "Fun activities to enhance team cohesion and communication.",
+      "isActive": false,
+    },
+    {
+      "id": "3",
+      "title": "Product Launch Event",
+      "type": "Project",
+      "status": "Upcoming",
+      "date": "2024-03-25",
+      "time": "09:00 AM",
+      "description": "Introducing the new flagship product to partners and media.",
+      "isActive": true,
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Simulate API Loading
+    Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _isLoading = false);
+    });
+
+    _searchController.addListener(() {
+      setState(() => _searchQuery = _searchController.text.toLowerCase());
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  // --- LOGIC: Based on Create / Update ---
+  void _addOrUpdateProgram(Map<String, dynamic> programData) {
+    setState(() {
+      int index = _programs.indexWhere((p) => p['id'] == programData['id']);
+      
+      if (index != -1) {
+        // UPDATE: Remove old and insert updated at TOP (Most recent update)
+        _programs.removeAt(index);
+        _programs.insert(0, programData);
+      } else {
+        // CREATE: Insert at TOP (Most recent created)
+        _programs.insert(0, programData);
+      }
+    });
+  }
+
+  void _deleteProgram(String id) {
+    setState(() {
+      _programs.removeWhere((p) => p['id'] == id);
+    });
+  }
+
+  void _markAsCompleted(String id) {
+    setState(() {
+      int index = _programs.indexWhere((p) => p['id'] == id);
+      if (index != -1) {
+        // Update status and move to top
+        var item = _programs[index];
+        item['status'] = 'Completed';
+        item['isActive'] = false;
+        
+        _programs.removeAt(index);
+        _programs.insert(0, item);
+      }
+    });
+  }
+
+  void _showProgramSheet({Map<String, dynamic>? existingData}) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, // Allows the sheet to take up more space
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
-      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) {
-        return const _CreateProgramSheet();
+        return _CreateProgramSheet(
+          existingData: existingData,
+          onSubmit: _addOrUpdateProgram,
+        );
       },
     );
   }
 
-  Widget _buildFilterButton(String text, Color primaryColor) {
+  // --- UI COMPONENTS ---
+  Widget _buildFilterButton(String text) {
     final bool isActive = _activeFilter == text;
-    final Color activeColor = text == 'All' ? primaryGreen : primaryGreen;
-    
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-        child: TextButton(
-          onPressed: () {
-            setState(() {
-              _activeFilter = text;
-            });
-          },
-          style: TextButton.styleFrom(
-            backgroundColor: isActive ? activeColor : Colors.transparent,
-            foregroundColor: isActive ? Colors.white : Colors.grey.shade600,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+    return GestureDetector(
+      onTap: () => setState(() => _activeFilter = text),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        margin: const EdgeInsets.only(right: 10),
+        decoration: BoxDecoration(
+          color: isActive ? primaryGreen : Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: isActive ? primaryGreen : Colors.grey.shade300),
+          boxShadow: isActive 
+            ? [BoxShadow(color: primaryGreen.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))] 
+            : [],
+        ),
+        child: Text(
+          text,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+            color: isActive ? kDarkBlue : Colors.grey.shade600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShimmerLoading() {
+    return ListView.builder(
+      itemCount: 5,
+      padding: const EdgeInsets.all(16),
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: Shimmer.fromColors(
+            baseColor: Colors.grey[300]!,
+            highlightColor: Colors.grey[100]!,
+            child: Container(
+              height: 120,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            minimumSize: Size.zero, 
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Filter Logic
+    final List<Map<String, dynamic>> filteredPrograms = _programs.where((program) {
+      if (_activeFilter != 'All' && program['status'] != _activeFilter) return false;
+      if (_searchQuery.isNotEmpty) {
+        final title = program['title'].toString().toLowerCase();
+        final desc = program['description'].toString().toLowerCase();
+        return title.contains(_searchQuery) || desc.contains(_searchQuery);
+      }
+      return true;
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Program Scheduling',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: kDarkBlue),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: GestureDetector(
+              onTap: () => _showProgramSheet(),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: primaryGreen,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0,2))
+                  ]
+                ),
+                child: const Icon(Icons.add, color: kDarkBlue, size: 24),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: TextField(
+              controller: _searchController,
+              style: GoogleFonts.poppins(fontSize: 14),
+              decoration: InputDecoration(
+                hintText: 'Search programs...',
+                hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500),
+                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                _buildFilterButton('All'),
+                _buildFilterButton('Upcoming'),
+                _buildFilterButton('Completed'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          Expanded(
+            child: _isLoading 
+            ? _buildShimmerLoading() 
+            : filteredPrograms.isEmpty 
+              ? Center(child: Text("No programs found", style: GoogleFonts.poppins(color: Colors.grey)))
+              : ListView.builder(
+                  itemCount: filteredPrograms.length,
+                  padding: const EdgeInsets.only(top: 10),
+                  itemBuilder: (context, index) {
+                    return _ProgramCard(
+                      program: filteredPrograms[index],
+                      onDelete: () => _deleteProgram(filteredPrograms[index]['id']),
+                      onStatusChange: () => _markAsCompleted(filteredPrograms[index]['id']),
+                      onEdit: () => _showProgramSheet(existingData: filteredPrograms[index]),
+                    );
+                  },
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------
+// 2. CREATE / EDIT MODAL SHEET
+// ---------------------------------------------------------
+class _CreateProgramSheet extends StatefulWidget {
+  final Function(Map<String, dynamic>) onSubmit;
+  final Map<String, dynamic>? existingData;
+
+  const _CreateProgramSheet({required this.onSubmit, this.existingData});
+
+  @override
+  State<_CreateProgramSheet> createState() => __CreateProgramSheetState();
+}
+
+class __CreateProgramSheetState extends State<_CreateProgramSheet> {
+  late TextEditingController _titleController;
+  late TextEditingController _dateController;
+  late TextEditingController _timeController;
+  late TextEditingController _descController;
+  String _selectedStatus = 'Upcoming';
+  
+  @override
+  void initState() {
+    super.initState();
+    final data = widget.existingData;
+    final now = DateTime.now();
+
+    // IF NEW: Default to "Now". IF EDIT: Use existing data.
+    _titleController = TextEditingController(text: data?['title'] ?? '');
+    
+    _dateController = TextEditingController(
+      text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now)
+    );
+    
+    _timeController = TextEditingController(
+      text: data?['time'] ?? DateFormat('hh:mm a').format(now)
+    );
+    
+    _descController = TextEditingController(text: data?['description'] ?? '');
+    if(data != null) _selectedStatus = data['status'];
+  }
+
+  // DATE PICKER
+  Future<void> _pickDate() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            primaryColor: primaryGreen,
+            colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        _dateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
+      });
+    }
+  }
+
+  // TIME PICKER
+  Future<void> _pickTime() async {
+    TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+             colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white, onSurface: kDarkBlue),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedTime != null) {
+      // Format TimeOfDay to String (e.g., 10:00 AM)
+      final now = DateTime.now();
+      final dt = DateTime(now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
+      setState(() {
+        _timeController.text = DateFormat('hh:mm a').format(dt);
+      });
+    }
+  }
+
+  void _submit() {
+    if (_titleController.text.isEmpty) return;
+
+    final newProgram = {
+      "id": widget.existingData?['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      "title": _titleController.text,
+      "type": "Event", 
+      "status": _selectedStatus,
+      "date": _dateController.text,
+      "time": _timeController.text,
+      "description": _descController.text,
+      "isActive": _selectedStatus == 'Upcoming',
+    };
+
+    widget.onSubmit(newProgram);
+    Navigator.pop(context);
+  }
+
+  Widget _buildStatusButton(String status) {
+    bool isSelected = _selectedStatus == status;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedStatus = status),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? primaryGreen : Colors.grey[100],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isSelected ? primaryGreen : Colors.transparent),
           ),
           child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            status,
+            style: GoogleFonts.poppins(
+              fontSize: 14, fontWeight: FontWeight.w600,
+              color: isSelected ? kDarkBlue : Colors.grey[600]
             ),
           ),
         ),
@@ -484,125 +417,293 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
     );
   }
 
-  Widget _buildPaginationButton(String text, bool isNumber, bool isActive) {
-    Color bgColor = isActive ? primaryGreen : Colors.transparent;
-    Color fgColor = isActive ? Colors.white : Colors.grey.shade600;
-
-    return Container(
-      width: 36,
-      height: 36,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(8),
-        border: !isActive && isNumber
-            ? Border.all(color: Colors.grey.shade300)
-            : null,
-      ),
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            color: fgColor,
-            fontWeight: FontWeight.bold,
+  Widget _buildTextField({
+    required String label, 
+    required String hint, 
+    IconData? icon, 
+    required TextEditingController controller, 
+    int lines = 1,
+    bool readOnly = false,
+    VoidCallback? onTap
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            maxLines: lines,
+            readOnly: readOnly,
+            onTap: onTap,
+            style: GoogleFonts.poppins(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: GoogleFonts.poppins(color: Colors.grey[400]),
+              suffixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              filled: true,
+              fillColor: Colors.grey[50],
+              contentPadding: const EdgeInsets.all(16),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-
-    // --- FILTERING LOGIC ---
-    final List<Map<String, dynamic>> filteredPrograms = _programs.where((program) {
-      if (_activeFilter == 'All') {
-        return true;
-      }
-      return program['status'] == _activeFilter;
-    }).toList();
-    // ----------------------------
-
-
-    return Scaffold(
-      backgroundColor: Colors.white, // Ensure the entire background is white
-      appBar: AppBar(
-        backgroundColor: Colors.white, // Set AppBar background to white
-        surfaceTintColor: Colors.white, // Removes shade on scroll on newer Flutter versions
-        automaticallyImplyLeading: false,
-        title: const Text(
-          'Program Scheduling',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        actions: [
-          // --- Action: Plus Icon to show the modal ---
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: _showCreateProgramSheet, // Call the function here
-          ),
-        ],
+    return Container(
+      padding: EdgeInsets.only(
+        left: 24, right: 24, top: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      body: Column(
-        children: [
-          // --- Search Bar ---
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 8.0, bottom: 16.0),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search programs...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
+            const SizedBox(height: 20),
+            
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(widget.existingData != null ? 'Edit Schedule' : 'New Schedule', 
+                  style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            _buildTextField(label: 'Title', hint: 'Meeting Name', controller: _titleController),
+            
+            Row(
+              children: [
+                Expanded(
+                  child: _buildTextField(
+                    label: 'Date', 
+                    hint: 'Select Date', 
+                    icon: Icons.calendar_today_rounded, 
+                    controller: _dateController,
+                    readOnly: true, 
+                    onTap: _pickDate, 
+                  )
                 ),
-                filled: true,
-                fillColor: Colors.grey.shade200,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildTextField(
+                    label: 'Time', 
+                    hint: '09:00 AM', 
+                    icon: Icons.access_time_rounded,
+                    controller: _timeController,
+                    readOnly: true, // Key: Keyboard won't open
+                    onTap: _pickTime, // Opens Clock
+                  )
+                ),
+              ],
+            ),
+            
+            _buildTextField(label: 'Description', hint: 'Brief details...', controller: _descController, lines: 3),
+
+            Text('Status', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildStatusButton('Upcoming'),
+                const SizedBox(width: 16),
+                _buildStatusButton('Completed'),
+              ],
+            ),
+            const SizedBox(height: 30),
+
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kDarkBlue,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
+                ),
+                child: Text(
+                  widget.existingData != null ? 'Update Schedule' : 'Create Schedule',
+                  style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)
+                ),
               ),
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-          // --- Filter/Tab Buttons ---
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Row(
-                children: [
-                  _buildFilterButton('All', primaryGreen),
-                  _buildFilterButton('Upcoming', primaryGreen),
-                  _buildFilterButton('Completed', primaryGreen),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
+// ---------------------------------------------------------
+// 3. INDIVIDUAL CARD
+// ---------------------------------------------------------
+class _ProgramCard extends StatefulWidget {
+  final Map<String, dynamic> program;
+  final VoidCallback onDelete;
+  final VoidCallback onStatusChange;
+  final VoidCallback onEdit;
 
-          // --- Program List ---
-          Expanded(
-            child: ListView.builder(
-              itemCount: filteredPrograms.length,
-              padding: EdgeInsets.zero,
-              itemBuilder: (context, index) {
-                return _ProgramCard(program: filteredPrograms[index]);
-              },
-            ),
-          ),
+  const _ProgramCard({
+    required this.program,
+    required this.onDelete,
+    required this.onStatusChange,
+    required this.onEdit,
+  });
 
+  @override
+  State<_ProgramCard> createState() => _ProgramCardState();
+}
+
+class _ProgramCardState extends State<_ProgramCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusText = widget.program['status'];
+    final isUpcoming = statusText == 'Upcoming';
+    
+    final badgeColor = isUpcoming ? const Color(0xFFFFF4E5) : const Color(0xFFE8F5E9);
+    final badgeText = isUpcoming ? const Color(0xFFFF9800) : const Color(0xFF4CAF50);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      margin: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          )
         ],
       ),
-      // --- Bottom Navigation Bar ---
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.calendar_month_outlined, color: kDarkBlue, size: 22),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.program['title'],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: kDarkBlue),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${widget.program['date']} • ${widget.program['time']}',
+                            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(8)),
+                      child: Text(statusText, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: badgeText)),
+                    ),
+                  ],
+                ),
+                
+                if (_isExpanded)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Divider(color: Colors.grey.shade100, thickness: 1),
+                        const SizedBox(height: 10),
+                        Text("Description", style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
+                        const SizedBox(height: 5),
+                        Text(
+                          widget.program['description'],
+                          style: GoogleFonts.poppins(fontSize: 14, color: kDarkBlue, height: 1.5),
+                        ),
+                        const SizedBox(height: 20),
+                        
+                        Row(
+                          children: [
+                            if(isUpcoming)
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: widget.onStatusChange,
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: primaryGreen),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    padding: const EdgeInsets.symmetric(vertical: 12)
+                                  ),
+                                  child: Text("Complete", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.green[700])),
+                                ),
+                              ),
+                            if(isUpcoming) const SizedBox(width: 10),
+                            
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: widget.onEdit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: kDarkBlue,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(vertical: 12)
+                                ),
+                                child: Text("Edit", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            
+                            Container(
+                              decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(10)),
+                              child: IconButton(
+                                onPressed: widget.onDelete,
+                                icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                              ),
+                            )
+                          ],
+                        )
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
