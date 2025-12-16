@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'internal_memo_popup_screen.dart';
 
-class AppBar extends StatelessWidget {
+class CustomAppBar extends StatelessWidget {
   final String title;
   final double progress;
   final VoidCallback? onLeftIconPressed;
   final VoidCallback? onRightIconPressed;
 
-  const AppBar({
+  const CustomAppBar({
     super.key,
     this.title = "Create Report",
     this.progress = 0.0,
@@ -328,14 +329,14 @@ class CreateReportState extends State<CreateReport> {
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  AppBar(
+                                  CustomAppBar(
                                     title: "Create Report",
                                     progress: 0.0,
                                     onLeftIconPressed: () {
                                       Navigator.of(context).maybePop();
                                     },
                                     onRightIconPressed: () {
-                                      print('Right icon pressed');
+                                      showInternalMemoBottomSheet(context);
                                     },
                                   ),
                                   const SizedBox(height: 24),
