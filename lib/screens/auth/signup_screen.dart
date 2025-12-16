@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart'; // Links back to Sign In
-import '../../verification_screen.dart'; // Links forward to Verification
+import 'package:google_fonts/google_fonts.dart';
+import 'login_screen.dart'; 
+import '../../verification_screen.dart'; // Ensure this exists or point to OTP screen
 
-// Colors
-const Color kLimeGreen = Color(0xFFC0E945);
+// --- THEME ---
+const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
+const Color kLightBg = Color(0xFFF8F9FD);
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -14,21 +16,16 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  // Controllers
   final TextEditingController _userController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // State Variables
   bool _isPasswordVisible = false;
   bool _isTermsAccepted = false;
-
-  // Password Strength State
   bool _hasMinLength = false;
   bool _hasNumber = false;
   bool _hasSpecialChar = false;
 
-  // Function to check password rules as you type
   void _checkPassword(String password) {
     setState(() {
       _hasMinLength = password.length >= 8;
@@ -37,24 +34,16 @@ class _SignupScreenState extends State<SignupScreen> {
     });
   }
 
-  // Navigate to Verification
   void _handleSignUp() {
-    // Optional: Add simple validation here (e.g. check if fields are empty)
     if (_emailController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Please enter your email")));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter your email")));
       return;
     }
-
+    // Navigate to Verification
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => VerificationScreen(
-          contactInfo: _emailController.text.isNotEmpty
-              ? _emailController.text
-              : "your email",
-        ),
+        builder: (context) => VerificationScreen(contactInfo: _emailController.text),
       ),
     );
   }
@@ -62,60 +51,99 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      backgroundColor: kLightBg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. Header
-              const Text(
-                "Sign Up",
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: kDarkBlue,
+              const SizedBox(height: 20),
+              FadeInSlide(
+                delay: 0,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
+                  onPressed: () => Navigator.pop(context),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.all(12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                "Create account and enjoy all services",
-                style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
               const SizedBox(height: 30),
 
-              // 2. Google Sign In
-              OutlinedButton(
-                onPressed: () {
-                  // TODO: Google Sign Up Logic
-                },
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  side: BorderSide(color: Colors.grey.shade300),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              FadeInSlide(
+                delay: 0.1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.g_mobiledata, size: 30, color: Colors.black),
-                    SizedBox(width: 10),
-                    Text(
-                      "Sign in with Google",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.black,
-                        fontWeight: FontWeight.w600,
+                    Text("Create Account", style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                    const SizedBox(height: 8),
+                    Text("Sign up to start managing your reports.", style: GoogleFonts.poppins(fontSize: 15, color: Colors.grey[600])),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              FadeInSlide(
+                delay: 0.2,
+                child: Column(
+                  children: [
+                    _buildTextField(controller: _userController, hint: "Full Name", icon: Icons.person_outline_rounded),
+                    const SizedBox(height: 16),
+                    _buildTextField(controller: _emailController, hint: "Email Address", icon: Icons.email_outlined),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                      controller: _passwordController, 
+                      hint: "Password", 
+                      icon: Icons.lock_outline_rounded,
+                      isPassword: true,
+                      onChanged: _checkPassword
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+              FadeInSlide(
+                delay: 0.25,
+                child: Column(
+                  children: [
+                    _buildRuleRow("Minimum 8 characters", _hasMinLength),
+                    _buildRuleRow("At least 1 number (0-9)", _hasNumber),
+                    _buildRuleRow("At least 1 special character", _hasSpecialChar),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              FadeInSlide(
+                delay: 0.3,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24, height: 24,
+                      child: Checkbox(
+                        activeColor: primaryGreen,
+                        checkColor: kDarkBlue,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        value: _isTermsAccepted,
+                        onChanged: (val) => setState(() => _isTermsAccepted = val ?? false),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          text: "I agree to the ",
+                          style: GoogleFonts.poppins(color: Colors.grey[600], fontSize: 13),
+                          children: [
+                            TextSpan(text: "Terms of Service", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
+                            const TextSpan(text: " and "),
+                            TextSpan(text: "Privacy Policy", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -124,178 +152,42 @@ class _SignupScreenState extends State<SignupScreen> {
 
               const SizedBox(height: 30),
 
-              // 3. OR Divider
-              Row(
-                children: [
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: Text("OR", style: TextStyle(color: Colors.grey)),
-                  ),
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
-              // 4. Form Fields
-              // Username
-              _buildTextField(
-                controller: _userController,
-                hint: "Type your username",
-                icon: Icons.person_outline,
-              ),
-              const SizedBox(height: 15),
-
-              // Email
-              _buildTextField(
-                controller: _emailController,
-                hint: "Type your email",
-                icon: Icons.email_outlined,
-              ),
-              const SizedBox(height: 15),
-
-              // Password
-              TextFormField(
-                controller: _passwordController,
-                obscureText: !_isPasswordVisible,
-                onChanged: _checkPassword,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(
-                    Icons.lock_outline,
-                    color: Colors.grey,
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isPasswordVisible
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _isPasswordVisible = !_isPasswordVisible;
-                      });
-                    },
-                  ),
-                  hintText: "Type your password",
-                  hintStyle: const TextStyle(color: Colors.grey),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                    borderSide: BorderSide(color: kLimeGreen, width: 2),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // 5. Password Rules Indicators
-              _buildRuleRow("Minimum 8 characters", _hasMinLength),
-              _buildRuleRow("At least 1 number (0-9)", _hasNumber),
-              _buildRuleRow(
-                "At least 1 special character (!@#\$%^&*)",
-                _hasSpecialChar,
-              ),
-
-              const SizedBox(height: 20),
-
-              // 6. Terms Checkbox
-              Row(
-                children: [
-                  Checkbox(
-                    activeColor: kLimeGreen,
-                    value: _isTermsAccepted,
-                    onChanged: (bool? value) {
-                      setState(() {
-                        _isTermsAccepted = value ?? false;
-                      });
-                    },
-                  ),
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        text: "I agree to the company ",
-                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                        children: const [
-                          TextSpan(
-                            text: "Terms of Service and Privacy Policy",
-                            style: TextStyle(
-                              color: kDarkBlue,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+              FadeInSlide(
+                delay: 0.4,
+                child: BouncyBtn(
+                  onTap: _isTermsAccepted ? _handleSignUp : () {},
+                  child: Opacity(
+                    opacity: _isTermsAccepted ? 1.0 : 0.5,
+                    child: Container(
+                      width: double.infinity,
+                      height: 58,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: primaryGreen,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [BoxShadow(color: primaryGreen.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 6))]
                       ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
-              // 7. Sign Up Button (Disabled until terms accepted)
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton(
-                  onPressed: _isTermsAccepted ? _handleSignUp : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kLimeGreen,
-                    disabledBackgroundColor: Colors.grey[300],
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    "Sign Up",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      child: Text("Sign Up", style: GoogleFonts.poppins(color: kDarkBlue, fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ),
               ),
 
-              const SizedBox(height: 20),
-
-              // 8. Bottom Navigation
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Have an account? ",
-                    style: TextStyle(color: Colors.grey[600]),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      "Sign In",
-                      style: TextStyle(
-                        color: kLimeGreen,
-                        fontWeight: FontWeight.bold,
-                      ),
+              const SizedBox(height: 30),
+              FadeInSlide(
+                delay: 0.5,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text("Have an account? ", style: GoogleFonts.poppins(color: Colors.grey[600])),
+                    GestureDetector(
+                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+                      child: Text("Sign In", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, decoration: TextDecoration.underline)),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
             ],
           ),
         ),
@@ -303,55 +195,102 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  // Helper Widget for Text Fields
   Widget _buildTextField({
     required TextEditingController controller,
     required String hint,
     required IconData icon,
+    bool isPassword = false,
+    Function(String)? onChanged,
   }) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: Colors.grey),
-        hintText: hint,
-        hintStyle: const TextStyle(color: Colors.grey),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kLimeGreen, width: 2),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))]
+      ),
+      child: TextField(
+        controller: controller,
+        obscureText: isPassword && !_isPasswordVisible,
+        onChanged: onChanged,
+        style: GoogleFonts.poppins(color: kDarkBlue),
+        decoration: InputDecoration(
+          prefixIcon: Icon(icon, color: Colors.grey[400]),
+          suffixIcon: isPassword ? IconButton(
+            icon: Icon(_isPasswordVisible ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: Colors.grey[400]),
+            onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+          ) : null,
+          hintText: hint,
+          hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 14),
+          filled: true,
+          fillColor: Colors.grey[50],
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         ),
       ),
     );
   }
 
-  // Helper Widget for Password Rules
   Widget _buildRuleRow(String text, bool isMet) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6.0),
+      padding: const EdgeInsets.only(bottom: 8.0),
       child: Row(
         children: [
-          Icon(
-            isMet ? Icons.check_circle : Icons.cancel,
-            color: isMet ? kLimeGreen : Colors.grey[400],
-            size: 16,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            text,
-            style: TextStyle(
-              color: isMet ? Colors.grey[800] : Colors.grey[500],
-              fontSize: 12,
-            ),
-          ),
+          Icon(isMet ? Icons.check_circle_rounded : Icons.circle_outlined, color: isMet ? primaryGreen : Colors.grey[300], size: 18),
+          const SizedBox(width: 10),
+          Text(text, style: GoogleFonts.poppins(color: isMet ? kDarkBlue : Colors.grey[500], fontSize: 13)),
         ],
       ),
+    );
+  }
+}
+
+// ... Include FadeInSlide and BouncyBtn classes here or import them ...
+// (Assuming shared logic for brevity, see login_screen for implementation)
+class BouncyBtn extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  const BouncyBtn({super.key, required this.child, required this.onTap});
+  @override
+  State<BouncyBtn> createState() => _BouncyBtnState();
+}
+class _BouncyBtnState extends State<BouncyBtn> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  @override
+  void initState() {
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 100), lowerBound: 0.0, upperBound: 0.05)..addListener(() { setState(() {}); });
+    super.initState();
+  }
+  @override void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => _controller.forward(),
+      onTapUp: (_) { _controller.reverse(); widget.onTap(); },
+      onTapCancel: () => _controller.reverse(),
+      child: Transform.scale(scale: 1 - _controller.value, child: widget.child),
+    );
+  }
+}
+
+class FadeInSlide extends StatelessWidget {
+  final Widget child;
+  final double delay;
+  const FadeInSlide({super.key, required this.child, required this.delay});
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        double delayedValue = (value - (delay * 0.2)).clamp(0.0, 1.0);
+        delayedValue = (delayedValue * (1 / (1 - (delay * 0.2)))).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: delayedValue,
+          child: Transform.translate(offset: Offset(0, 20 * (1 - delayedValue)), child: child),
+        );
+      },
+      child: child,
     );
   }
 }
