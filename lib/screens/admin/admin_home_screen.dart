@@ -4,9 +4,14 @@ import 'package:shimmer/shimmer.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:math';
 import 'package:intl/intl.dart'; 
+
+// --- SCREENS IMPORTS ---
 import '../admin/admin_profile_screen.dart'; 
 import 'package:go_report/screens/admin/admin_program_schedule.dart';
 import '../admin/admin_notification_screen.dart';
+import 'admin_reports_backlog_screen.dart'; 
+
+// --- LOCALIZATION IMPORTS ---
 import '../common/change_language_screen.dart';
 import '../../services/language_service.dart'; 
 
@@ -29,8 +34,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   int _selectedIndex = 0;
   bool _isLoading = true;
 
-  // Master Data List
-  List<Map<String, dynamic>> _reports = [
+  // Master Data List (Kept for Dashboard "Recent" view)
+  final List<Map<String, dynamic>> _dashboardReports = [
     {
       "id": "1",
       "title": "Mobile App Design",
@@ -85,12 +90,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   void _handleCreateOrUpdate(Map<String, dynamic> reportData) {
     setState(() {
-      int index = _reports.indexWhere((r) => r['id'] == reportData['id']);
+      int index = _dashboardReports.indexWhere((r) => r['id'] == reportData['id']);
       if (index != -1) {
-        _reports[index] = reportData;
+        _dashboardReports[index] = reportData;
         _showSnack("Report updated successfully", kDarkBlue);
       } else {
-        _reports.insert(0, reportData);
+        _dashboardReports.insert(0, reportData);
         _showSnack("New report created!", primaryGreen);
       }
     });
@@ -134,12 +139,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           body: IndexedStack(
             index: _selectedIndex,
             children: [
-              SafeArea(child: _isLoading ? _buildSkeletonLoader() : _buildDashboard(t)), // 0: Home
-              SafeArea(child: _buildAllReportsList(t)), // 1: List
-              const SizedBox.shrink(), // 2: Placeholder for FAB
-              // 3: Docs (Program Schedule) - Disable back button for Tab View
+              // 0: HOME DASHBOARD
+              SafeArea(child: _isLoading ? _buildSkeletonLoader() : _buildDashboard(t)), 
+              
+              // 1: REPORTS BACKLOG (Integrated here)
+              // Note: If ReportsBacklogScreen has a BackButton in its AppBar, 
+              // it might need a flag to hide it when used as a tab.
+              const ReportsBacklogScreen(), 
+              
+              // 2: Placeholder for FAB
+              const SizedBox.shrink(), 
+              
+              // 3: DOCS (Program Schedule)
               const ProgramSchedule(enableBackButton: false), 
-              // 4: Profile
+              
+              // 4: PROFILE
               const ProfileScreen(),
             ],
           ),
@@ -214,7 +228,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   // ==========================
 
   Widget _buildDashboard(Function t) {
-    final recentReports = _reports.take(3).toList();
+    // Only show top 3 on dashboard
+    final recentReports = _dashboardReports.take(3).toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20),
@@ -271,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Text(t('recent_reports') == 'recent_reports' ? "Recent Reports" : t('recent_reports'), 
                   style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: kDarkBlue)),
                 BouncyBtn(
-                  onTap: () => setState(() => _selectedIndex = 1), // Switch to List Tab
+                  onTap: () => setState(() => _selectedIndex = 1), // Switch to List Tab (ReportsBacklogScreen)
                   child: Text(t('see_all') == 'see_all' ? "See All" : t('see_all'), 
                     style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.grey[600])),
                 ),
@@ -320,48 +335,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   // ==========================
-  //      LIST VIEW (Tab 1)
-  // ==========================
-  Widget _buildAllReportsList(Function t) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Row(
-            children: [
-              Text(t('all_reports') == 'all_reports' ? "All Reports" : t('all_reports'), 
-                style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold, color: kDarkBlue)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: primaryGreen.withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
-                child: Text("${_reports.length} Total", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
-              )
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-            itemCount: _reports.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (context, index) => FadeInSlide(
-              delay: index * 0.5,
-              child: _ReportCard(
-                report: _reports[index],
-                onToggleActive: () => setState(() => _reports[index]['isActive'] = !_reports[index]['isActive']),
-                onExpand: () => setState(() => _reports[index]['isExpanded'] = !_reports[index]['isExpanded']),
-                onEdit: () => _showReportModal(existingData: _reports[index]),
-                onExport: () => _showSnack("Downloading...", primaryGreen),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ==========================
   //      STATISTICS CARD
   // ==========================
   Widget _buildStatisticsCard(Function t) {
@@ -387,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(_reports.length.toString(), style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text("128", style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
                     Text(t('total') == 'total' ? "Total" : t('total'), style: GoogleFonts.poppins(fontSize: 11, color: Colors.white54)),
                   ],
                 ),
@@ -399,11 +372,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildLegendItem(primaryGreen, "Published", "32"),
+                _buildLegendItem(primaryGreen, "Published", "89"),
                 const SizedBox(height: 12),
-                _buildLegendItem(kCyan, "Drafts", "10"),
+                _buildLegendItem(kCyan, "Drafts", "25"),
                 const SizedBox(height: 12),
-                _buildLegendItem(kOrange, "Ongoing", "6"),
+                _buildLegendItem(kOrange, "Ongoing", "14"),
               ],
             ),
           )
@@ -458,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 }
 
 // ==========================
-//    REPORT CARD
+//    REPORT CARD (Dashboard)
 // ==========================
 class _ReportCard extends StatelessWidget {
   final Map<String, dynamic> report;
