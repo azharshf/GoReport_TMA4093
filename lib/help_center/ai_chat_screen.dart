@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/language_service.dart';
 
-const Color kLimeGreen = Color(0xFFC0E945);
+const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
-const Color kLightGrey = Color(0xFFF3F4F6);
+const Color kLightBg = Color(0xFFF8F9FD);
 
 class AiChatScreen extends StatefulWidget {
   const AiChatScreen({super.key});
@@ -24,7 +24,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (_messages.isEmpty) {
        _messages.add({
          'role': 'ai', 
-         'text': AppLocalizations.t('ai_welcome', languageNotifier.value.languageCode)
+         'text': "Hello! I'm your GoReport AI assistant. How can I help you today?"
        });
     }
   }
@@ -66,40 +66,35 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: kLightBg,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: kDarkBlue),
+          icon: const Icon(Icons.arrow_back_ios_new, color: kDarkBlue, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text("AI Assistant", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, fontSize: 16)),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const CircleAvatar(radius: 3, backgroundColor: Colors.green),
+                const CircleAvatar(radius: 3, backgroundColor: primaryGreen),
                 const SizedBox(width: 5),
-                Text("Online", style: GoogleFonts.poppins(color: Colors.green, fontSize: 12)),
+                Text("Online", style: GoogleFonts.poppins(color: primaryGreen, fontSize: 12, fontWeight: FontWeight.w500)),
               ],
             )
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: kDarkBlue),
-            onPressed: (){},
-          )
-        ],
       ),
       body: Column(
         children: [
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              padding: const EdgeInsets.all(20),
               itemCount: _messages.length,
               itemBuilder: (context, index) {
                 final msg = _messages[index];
@@ -107,17 +102,20 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                     decoration: BoxDecoration(
-                      color: isUser ? kDarkBlue : kLightGrey,
+                      color: isUser ? kDarkBlue : Colors.white,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(20),
                         topRight: const Radius.circular(20),
                         bottomLeft: isUser ? const Radius.circular(20) : Radius.zero,
                         bottomRight: isUser ? Radius.zero : const Radius.circular(20),
                       ),
+                      boxShadow: [
+                         if(!isUser) BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, 2))
+                      ]
                     ),
                     child: Text(
                       msg['text']!,
@@ -135,10 +133,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           
           // --- Input Area ---
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
             decoration: BoxDecoration(
               color: Colors.white,
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))],
+              boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -5))],
             ),
             child: Row(
               children: [
@@ -146,13 +144,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      color: kLightGrey,
+                      color: kLightBg,
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: TextField(
                       controller: _controller,
+                      style: GoogleFonts.poppins(color: kDarkBlue),
                       decoration: InputDecoration(
-                        hintText: "Ask something...",
+                        hintText: "Type a message...",
                         hintStyle: GoogleFonts.poppins(color: Colors.grey),
                         border: InputBorder.none,
                       ),
@@ -165,8 +164,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   onTap: _sendMessage,
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(color: kLimeGreen, shape: BoxShape.circle),
-                    child: const Icon(Icons.send_rounded, color: kDarkBlue, size: 22),
+                    decoration: const BoxDecoration(color: kDarkBlue, shape: BoxShape.circle),
+                    child: const Icon(Icons.send_rounded, color: primaryGreen, size: 20),
                   ),
                 )
               ],

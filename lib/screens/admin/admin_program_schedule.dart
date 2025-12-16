@@ -4,6 +4,10 @@ import 'package:shimmer/shimmer.dart';
 import 'package:intl/intl.dart'; 
 import 'dart:async';
 
+// --- ADDED IMPORTS FOR LOCALIZATION ---
+import '../common/change_language_screen.dart'; 
+import '../../services/language_service.dart'; 
+
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 
@@ -11,7 +15,13 @@ const Color kDarkBlue = Color(0xFF1E1E2C);
 // 1. MAIN SCREEN
 // ---------------------------------------------------------
 class ProgramSchedule extends StatefulWidget {
-  const ProgramSchedule({super.key});
+  // --- ADDED FLAG FOR TAB COMPATIBILITY ---
+  final bool enableBackButton;
+
+  const ProgramSchedule({
+    super.key, 
+    this.enableBackButton = true // Defaults to true (show back button)
+  });
 
   @override
   State<ProgramSchedule> createState() => _ProgramScheduleState();
@@ -25,6 +35,7 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
   final TextEditingController _searchController = TextEditingController();
 
   // Mock Data
+  // In real app, this would come from an API or database
   final List<Map<String, dynamic>> _programs = [
     {
       "id": "1",
@@ -120,9 +131,18 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return _CreateProgramSheet(
-          existingData: existingData,
-          onSubmit: _addOrUpdateProgram,
+        // Note: We are not passing 't' down here, but you could if needed.
+        // For now, the modal manages its own state, or you can wrap it in the builder too.
+        return ValueListenableBuilder<Language>(
+          valueListenable: languageNotifier,
+          builder: (context, language, child) {
+             String t(String key) => AppLocalizations.t(key, language.languageCode);
+             return _CreateProgramSheet(
+                existingData: existingData,
+                onSubmit: _addOrUpdateProgram,
+                t: t, // Pass translation function
+            );
+          }
         );
       },
     );
@@ -190,94 +210,107 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
       return true;
     }).toList();
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Program Scheduling',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: kDarkBlue),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: GestureDetector(
-              onTap: () => _showProgramSheet(),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: primaryGreen,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0,2))
-                  ]
-                ),
-                child: const Icon(Icons.add, color: kDarkBlue, size: 24),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              style: GoogleFonts.poppins(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Search programs...',
-                hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500),
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-                filled: true,
-                fillColor: Colors.grey.shade100,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
+    // --- WRAPPED IN LANGUAGE LISTENER ---
+    return ValueListenableBuilder<Language>(
+      valueListenable: languageNotifier,
+      builder: (context, language, child) {
+        // Helper for translation
+        String t(String key) => AppLocalizations.t(key, language.languageCode);
 
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              children: [
-                _buildFilterButton('All'),
-                _buildFilterButton('Upcoming'),
-                _buildFilterButton('Completed'),
-              ],
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            centerTitle: true,
+            // --- CONDITIONAL BACK BUTTON ---
+            leading: widget.enableBackButton 
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
+                  onPressed: () => Navigator.pop(context),
+                )
+              : null,
+            title: Text(
+              t('program_schedule') == 'program_schedule' ? 'Program Scheduling' : t('program_schedule'),
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: kDarkBlue),
             ),
-          ),
-          const SizedBox(height: 10),
-
-          Expanded(
-            child: _isLoading 
-            ? _buildShimmerLoading() 
-            : filteredPrograms.isEmpty 
-              ? Center(child: Text("No programs found", style: GoogleFonts.poppins(color: Colors.grey)))
-              : ListView.builder(
-                  itemCount: filteredPrograms.length,
-                  padding: const EdgeInsets.only(top: 10),
-                  itemBuilder: (context, index) {
-                    return _ProgramCard(
-                      program: filteredPrograms[index],
-                      onDelete: () => _deleteProgram(filteredPrograms[index]['id']),
-                      onStatusChange: () => _markAsCompleted(filteredPrograms[index]['id']),
-                      onEdit: () => _showProgramSheet(existingData: filteredPrograms[index]),
-                    );
-                  },
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 16.0),
+                child: GestureDetector(
+                  onTap: () => _showProgramSheet(),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: primaryGreen,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0,2))
+                      ]
+                    ),
+                    child: const Icon(Icons.add, color: kDarkBlue, size: 24),
+                  ),
                 ),
+              ),
+            ],
           ),
-        ],
-      ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: TextField(
+                  controller: _searchController,
+                  style: GoogleFonts.poppins(fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: t('search_programs') == 'search_programs' ? 'Search programs...' : t('search_programs'),
+                    hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500),
+                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                    filled: true,
+                    fillColor: Colors.grey.shade100,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  children: [
+                    _buildFilterButton('All'), // You can translate these if you have keys like 'filter_all'
+                    _buildFilterButton('Upcoming'),
+                    _buildFilterButton('Completed'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              Expanded(
+                child: _isLoading 
+                ? _buildShimmerLoading() 
+                : filteredPrograms.isEmpty 
+                  ? Center(child: Text(t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'), style: GoogleFonts.poppins(color: Colors.grey)))
+                  : ListView.builder(
+                      itemCount: filteredPrograms.length,
+                      padding: const EdgeInsets.only(top: 10),
+                      itemBuilder: (context, index) {
+                        return _ProgramCard(
+                          program: filteredPrograms[index],
+                          onDelete: () => _deleteProgram(filteredPrograms[index]['id']),
+                          onStatusChange: () => _markAsCompleted(filteredPrograms[index]['id']),
+                          onEdit: () => _showProgramSheet(existingData: filteredPrograms[index]),
+                          t: t, // Pass translation helper
+                        );
+                      },
+                    ),
+              ),
+            ],
+          ),
+        );
+      }
     );
   }
 }
@@ -288,8 +321,13 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
 class _CreateProgramSheet extends StatefulWidget {
   final Function(Map<String, dynamic>) onSubmit;
   final Map<String, dynamic>? existingData;
+  final Function(String) t; // Add translation function
 
-  const _CreateProgramSheet({required this.onSubmit, this.existingData});
+  const _CreateProgramSheet({
+    required this.onSubmit, 
+    this.existingData,
+    required this.t,
+  });
 
   @override
   State<_CreateProgramSheet> createState() => __CreateProgramSheetState();
@@ -456,6 +494,8 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final t = widget.t; // Helper alias
+    
     return Container(
       padding: EdgeInsets.only(
         left: 24, right: 24, top: 24,
@@ -476,20 +516,24 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(widget.existingData != null ? 'Edit Schedule' : 'New Schedule', 
-                  style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                Text(
+                  widget.existingData != null 
+                    ? (t('edit_schedule') == 'edit_schedule' ? 'Edit Schedule' : t('edit_schedule')) 
+                    : (t('new_schedule') == 'new_schedule' ? 'New Schedule' : t('new_schedule')), 
+                  style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)
+                ),
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
               ],
             ),
             const SizedBox(height: 20),
 
-            _buildTextField(label: 'Title', hint: 'Meeting Name', controller: _titleController),
+            _buildTextField(label: t('title'), hint: 'Meeting Name', controller: _titleController),
             
             Row(
               children: [
                 Expanded(
                   child: _buildTextField(
-                    label: 'Date', 
+                    label: t('date'), 
                     hint: 'Select Date', 
                     icon: Icons.calendar_today_rounded, 
                     controller: _dateController,
@@ -500,7 +544,7 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: _buildTextField(
-                    label: 'Time', 
+                    label: t('time'), 
                     hint: '09:00 AM', 
                     icon: Icons.access_time_rounded,
                     controller: _timeController,
@@ -511,9 +555,9 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
               ],
             ),
             
-            _buildTextField(label: 'Description', hint: 'Brief details...', controller: _descController, lines: 3),
+            _buildTextField(label: t('description'), hint: 'Brief details...', controller: _descController, lines: 3),
 
-            Text('Status', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+            Text(t('status') == 'status' ? 'Status' : t('status'), style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -535,7 +579,9 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
                   elevation: 0,
                 ),
                 child: Text(
-                  widget.existingData != null ? 'Update Schedule' : 'Create Schedule',
+                  widget.existingData != null 
+                    ? (t('update') == 'update' ? 'Update Schedule' : t('update')) 
+                    : (t('create') == 'create' ? 'Create Schedule' : t('create')),
                   style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)
                 ),
               ),
@@ -555,12 +601,14 @@ class _ProgramCard extends StatefulWidget {
   final VoidCallback onDelete;
   final VoidCallback onStatusChange;
   final VoidCallback onEdit;
+  final Function(String) t; // Add translation helper
 
   const _ProgramCard({
     required this.program,
     required this.onDelete,
     required this.onStatusChange,
     required this.onEdit,
+    required this.t,
   });
 
   @override
@@ -577,6 +625,7 @@ class _ProgramCardState extends State<_ProgramCard> {
     
     final badgeColor = isUpcoming ? const Color(0xFFFFF4E5) : const Color(0xFFE8F5E9);
     final badgeText = isUpcoming ? const Color(0xFFFF9800) : const Color(0xFF4CAF50);
+    final t = widget.t;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -649,7 +698,8 @@ class _ProgramCardState extends State<_ProgramCard> {
                       children: [
                         Divider(color: Colors.grey.shade100, thickness: 1),
                         const SizedBox(height: 10),
-                        Text("Description", style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
+                        Text(t('description') == 'description' ? "Description" : t('description'), 
+                          style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
                         const SizedBox(height: 5),
                         Text(
                           widget.program['description'],
@@ -668,7 +718,8 @@ class _ProgramCardState extends State<_ProgramCard> {
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     padding: const EdgeInsets.symmetric(vertical: 12)
                                   ),
-                                  child: Text("Complete", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.green[700])),
+                                  child: Text(t('complete') == 'complete' ? "Complete" : t('complete'), 
+                                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.green[700])),
                                 ),
                               ),
                             if(isUpcoming) const SizedBox(width: 10),
@@ -682,7 +733,8 @@ class _ProgramCardState extends State<_ProgramCard> {
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   padding: const EdgeInsets.symmetric(vertical: 12)
                                 ),
-                                child: Text("Edit", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white)),
+                                child: Text(t('edit') == 'edit' ? "Edit" : t('edit'), 
+                                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white)),
                               ),
                             ),
                             const SizedBox(width: 10),
