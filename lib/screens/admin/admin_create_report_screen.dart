@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-import 'admin_internal_memo_screen';
+import 'admin_internal_memo_screen.dart';
 
 class CustomAppBar extends StatelessWidget {
   final String title;
