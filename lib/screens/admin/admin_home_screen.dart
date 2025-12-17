@@ -6,14 +6,15 @@ import 'dart:math';
 import 'package:intl/intl.dart'; 
 
 // --- SCREENS IMPORTS ---
-import '../admin/admin_profile_screen.dart'; 
-import 'package:go_report/screens/admin/admin_program_schedule.dart';
-import '../admin/admin_notification_screen.dart';
+import 'admin_profile_screen.dart'; 
+import 'admin_program_schedule.dart';
+import 'admin_notification_screen.dart';
 import 'admin_reports_backlog_screen.dart'; 
+import 'admin_create_report_screen.dart'; // Added import for the create report screen
 
 // --- LOCALIZATION IMPORTS ---
 import '../common/change_language_screen.dart';
-import '../../services/language_service.dart'; 
+import '../../services/language_service.dart';
 
 // --- COLORS ---
 const Color primaryGreen = Color(0xFF67E83D); 
@@ -143,8 +144,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               SafeArea(child: _isLoading ? _buildSkeletonLoader() : _buildDashboard(t)), 
               
               // 1: REPORTS BACKLOG (Integrated here)
-              // Note: If ReportsBacklogScreen has a BackButton in its AppBar, 
-              // it might need a flag to hide it when used as a tab.
               const ReportsBacklogScreen(), 
               
               // 2: Placeholder for FAB
@@ -160,7 +159,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           
           // --- ANIMATED FAB ---
           floatingActionButton: BouncyBtn(
-            onTap: () => _showReportModal(),
+            onTap: () {
+               // Updated to navigate to CreateReport screen instead of showing modal
+               Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreateReport()),
+              );
+            },
             child: Container(
               height: 65, width: 65,
               decoration: BoxDecoration(
@@ -306,6 +311,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 report: recentReports[index],
                 onToggleActive: () => setState(() => recentReports[index]['isActive'] = !recentReports[index]['isActive']),
                 onExpand: () => setState(() => recentReports[index]['isExpanded'] = !recentReports[index]['isExpanded']),
+                // Keep editing in modal for quick edits
                 onEdit: () => _showReportModal(existingData: recentReports[index]),
                 onExport: () => _showSnack("Downloading...", primaryGreen),
               ),
