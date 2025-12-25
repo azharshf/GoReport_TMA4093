@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'signup_screen.dart'; 
 import 'forgot_password_selection_screen.dart'; 
 import '../admin/admin_home_screen.dart'; 
+import 'package:go_report/screens/public/public_home_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // --- UNIFIED THEME COLORS ---
 const Color primaryGreen = Color(0xFF67E83D); 
@@ -21,6 +24,59 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isPasswordVisible = false;
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  Future<void> _handleLogin() async {
+  try {
+    // 1. Log in to Firebase Auth
+    UserCredential userCredential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
+
+    // 2. Look up the role in Firestore
+    DocumentSnapshot userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userCredential.user!.uid)
+        .get();
+
+    if (!userDoc.exists) {
+      throw "User data not found in database.";
+    }
+
+    String role = userDoc.get('role');
+
+    // 3. Navigate based on the role found
+    if (mounted) {
+      if (role == 'admin') {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const AdminHomeScreen()),
+          (route) => false,
+        );
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const PublicHomeScreen()),
+          (route) => false,
+        );
+      }
+    }
+  } on FirebaseAuthException catch (e) {
+    // Handle specific login errors (wrong password, user not found, etc)
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? "Authentication failed")),
+      );
+    }
+  } catch (e) {
+    // Handle general errors
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("An error occurred: $e")),
+      );
+    }
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -183,16 +239,11 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 25),
 
               // 7. Sign In Button
+              // 7. Sign In Button
               FadeInSlide(
                 delay: 0.3,
                 child: BouncyBtn(
-                  onTap: () {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (context) => const HomeScreen()), //path, go to main home public or admin? this home is for admin only
-                      (route) => false,
-                    );
-                  },
+                  onTap: _handleLogin, // Change this line to call the function
                   child: Container(
                     width: double.infinity,
                     height: 58,
@@ -211,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       "Sign In",
                       style: GoogleFonts.poppins(
-                        color: kDarkBlue, // Dark text on bright green for high contrast
+                        color: kDarkBlue,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),

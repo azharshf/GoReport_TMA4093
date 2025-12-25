@@ -120,7 +120,7 @@ class _SuccessScreenState extends State<SuccessScreen>
                       // (User cannot go back to Success or Verification)
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(builder: (context) => const HomeScreen()),
+                        MaterialPageRoute(builder: (context) => const AdminHomeScreen()),
                         (route) => false,
                       );
                     },

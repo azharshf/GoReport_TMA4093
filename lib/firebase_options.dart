@@ -71,4 +71,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'goreport-efa13.firebasestorage.app',
     iosBundleId: 'com.example.goReport',
   );
+
 }

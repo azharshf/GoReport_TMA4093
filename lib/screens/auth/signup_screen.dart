@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'login_screen.dart'; 
 import '../../verification_screen.dart'; // Ensure this exists or point to OTP screen
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // --- THEME ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -34,19 +36,59 @@ class _SignupScreenState extends State<SignupScreen> {
     });
   }
 
-  void _handleSignUp() {
-    if (_emailController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter your email")));
-      return;
-    }
-    // Navigate to Verification
-    Navigator.push(
+Future<void> _handleSignUp() async {
+  try {
+    print("DEBUG: Starting Sign Up Process..."); // Tells us if the button works
+
+    UserCredential userCredential = await FirebaseAuth.instance
+        .createUserWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
+
+    print("DEBUG: Auth Success! UID: ${userCredential.user!.uid}");
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userCredential.user!.uid)
+        .set({
+      'uid': userCredential.user!.uid,
+      'fullName': _userController.text.trim(),
+      'email': _emailController.text.trim(),
+      'role': 'public',
+      'createdAt': DateTime.now(),
+    });
+
+    print("DEBUG: Firestore Success!");
+
+      if (mounted) {
+    // We use pushAndRemoveUntil so they can't go "back" to the signup form
+    Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (context) => VerificationScreen(contactInfo: _emailController.text),
-      ),
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false, 
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Registration successful! Please log in.")),
     );
   }
+  } on FirebaseAuthException catch (e) {
+    print("DEBUG AUTH ERROR: ${e.code} - ${e.message}"); // SPECIFIC ERROR CODE
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Auth Error: ${e.code}")),
+      );
+    }
+  } catch (e) {
+    print("DEBUG GENERAL ERROR: $e"); // ANY OTHER ERROR
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("General Error: $e")),
+      );
+    }
+  }
+}
 
   @override
   Widget build(BuildContext context) {

@@ -24,14 +24,14 @@ const Color kOrange = Color(0xFFFFA726);
 const Color kYellow = Color(0xFFFFD54F);
 const Color kLightBg = Color(0xFFF8F9FD); 
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class AdminHomeScreen extends StatefulWidget {
+  const AdminHomeScreen({super.key});
 
   @override
-  _HomeScreenState createState() => _HomeScreenState();
+  _AdminHomeScreenState createState() => _AdminHomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _isLoading = true;
   // need to know how big a report database should be 
