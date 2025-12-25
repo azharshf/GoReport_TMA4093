@@ -34,7 +34,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _isLoading = true;
-
+  // need to know how big a report database should be 
   // Master Data List (Kept for Dashboard "Recent" view)
   final List<Map<String, dynamic>> _dashboardReports = [
     {
@@ -138,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         return Scaffold(
           backgroundColor: kLightBg,
           body: IndexedStack(
-            index: _selectedIndex,
+            index: _selectedIndex, // yep this is the nav bar
             children: [
               // 0: HOME DASHBOARD
               SafeArea(child: _isLoading ? _buildSkeletonLoader() : _buildDashboard(t)), 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "691286267360",
+    "project_id": "goreport-efa13",
+    "storage_bucket": "goreport-efa13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:691286267360:android:151c822891a11630368785",
+        "android_client_info": {
+          "package_name": "com.example.go_report"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDB72Tix5lEtTBe5BztStaiaO1zufKXG0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

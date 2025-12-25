@@ -181,8 +181,8 @@ class _SignupScreenState extends State<SignupScreen> {
                   children: [
                     Text("Have an account? ", style: GoogleFonts.poppins(color: Colors.grey[600])),
                     GestureDetector(
-                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
-                      child: Text("Sign In", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, decoration: TextDecoration.underline)),
+                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())), // path, will add firebase for sign in first
+                      child: Text("Sign In", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, decoration: TextDecoration.underline)),// small issues is  how can we know this is admin or public
                     ),
                   ],
                 ),
