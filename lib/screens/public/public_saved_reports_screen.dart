@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../types/report.dart';
+import '../../utils/database.dart';
 import 'public_preview_report.dart';
 
 // --- COLORS ---
@@ -24,7 +26,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  final db=FirebaseFirestore.instance;
+
   late List<SavedReport> _allReports = [];
 
   //Future<List<SavedReport>> getReports() async {
@@ -249,36 +251,6 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
       return _buildEmptyState();
     }
 
-    
-    // return FutureBuilder<List<SavedReport>>(
-    //   future: getReports(),
-    //   builder: (context, snapshot) {
-    //     if (snapshot.connectionState == ConnectionState.waiting) {
-    //       return const Center(child: CircularProgressIndicator());
-    //     }
-    //
-    //     if (snapshot.hasError) {
-    //       return Center(child: Text('Error: ${snapshot.error}'));
-    //     }
-    //
-    //     if (!snapshot.hasData || snapshot.data!.isEmpty) {
-    //       return const Center(child: Text('No reports found'));
-    //     }
-    //
-    //     final reports = snapshot.data!;
-    //
-    //
-    //     return ListView.builder(
-    //       shrinkWrap: true,
-    //       physics: const NeverScrollableScrollPhysics(),
-    //       itemCount: reports.length,
-    //       itemBuilder: (context, index) {
-    //         final report = reports[index];
-    //         return _buildReportCard(report);
-    //       },
-    //     );
-    //   },
-    // );
     return ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -412,9 +384,9 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
             _buildDetailRow('Created', report.createdAt.toString(), null),
           if (report.updatedAt != null)
             _buildDetailRow('Last Modified', report.updatedAt.toString(), null),
-          // _buildDetailRow('Downloads', report['downloads'].toString(), null),
-          // _buildDetailRow('Visibility', report['visibility'], Colors.green),
-          // _buildDetailRow('Author', report['author'], null),
+          _buildDetailRow('Downloads', report.downloads.toString(), null),
+          _buildDetailRow('Visibility', report.visibility, Colors.green),
+          _buildDetailRow('Author', report.author, null),
           if (report.summary != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -430,12 +402,12 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
-                // Navigator.push(
-                //   context,
-                //   MaterialPageRoute(
-                //     builder: (context) => PublicPreviewReportScreen(report: report),
-                //   ),
-                // );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PublicPreviewReportScreen(report: report),
+                  ),
+                );
               },
               icon: const Icon(Icons.visibility),
               label: Text(
@@ -533,43 +505,5 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   }
 }
 
-class SavedReport {
-  final String category;
-  final DateTime createdAt;
-  final String projectTitle;
-  final String status;
-  final String summary;
-  final DateTime updatedAt;
-  bool isExpanded;
-  bool isSaved;
-  final int id;
 
-  SavedReport({
-    required this.category,
-    required this.createdAt,
-    required this.projectTitle,
-    required this.status,
-    required this.summary,
-    required this.updatedAt,
-    this.isExpanded=false,
-    this.isSaved=false,
-    required this.id,
-  });
-
-
-  factory SavedReport.fromMap(Map<String, dynamic> data) {
-    Random rng=new Random();
-    return SavedReport(
-      category: data['category'] ?? '',
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
-      projectTitle: data['projectTitle'] ?? '',
-      status: data['status'] ?? '',
-      summary: data['summary'] ?? '',
-      updatedAt: (data['updatedAt'] as Timestamp).toDate(),
-      isExpanded: data['isExpanded']??false,
-      isSaved: data['isSaved']??false,
-      id:rng.nextInt(100)
-    );
-  }
-}
 
