@@ -31,8 +31,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
 
   Widget _buildHeader() {
     return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -40,7 +40,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
             Color(0xFF9AFF00),
           ],
         ),
-        borderRadius: const BorderRadius.only(
+        borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
         ),
@@ -52,8 +52,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFF9AFF00),
+            decoration: const BoxDecoration(
+              color: Color(0xFF9AFF00),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -123,9 +123,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
             timestamp: '10:30 AM',
             message: 'Please review the objectives section',
           ),
-
           const SizedBox(height: 20),
-
           _buildMessage(
             iconColor: const Color(0xFF4F9DFF),
             icon: Icons.groups_outlined,
@@ -214,7 +212,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
 
               // Message Bubble
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF5F5F5),
                   borderRadius: BorderRadius.circular(12),
@@ -294,8 +293,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
             child: Container(
               width: 48,
               height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFF6BFF4F),
+              decoration: const BoxDecoration(
+                color: Color(0xFF6BFF4F),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -318,11 +317,11 @@ class InternalMemoPopupContent extends StatelessWidget {
   final WidgetBuilder? messageInputBuilder;
 
   const InternalMemoPopupContent({
-    Key? key,
+    super.key,
     this.headerBuilder,
     this.conversationBuilder,
     this.messageInputBuilder,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -335,15 +334,23 @@ class InternalMemoPopupContent extends StatelessWidget {
       child: Column(
         children: [
           // Header Section
-          if (headerBuilder != null) headerBuilder!(context) else const SizedBox.shrink(),
+          if (headerBuilder != null)
+            headerBuilder!(context)
+          else
+            const SizedBox.shrink(),
 
           // Conversation Area
           Expanded(
-            child: conversationBuilder != null ? conversationBuilder!(context) : const SizedBox.shrink(),
+            child: conversationBuilder != null
+                ? conversationBuilder!(context)
+                : const SizedBox.shrink(),
           ),
 
           // Message Input Area
-          if (messageInputBuilder != null) messageInputBuilder!(context) else const SizedBox.shrink(),
+          if (messageInputBuilder != null)
+            messageInputBuilder!(context)
+          else
+            const SizedBox.shrink(),
         ],
       ),
     );
@@ -377,10 +384,11 @@ void showInternalMemoBottomSheet(BuildContext context) {
 // We can't directly instantiate _InternalMemoPopupState, so provide a lightweight
 // class with the same building methods used above by forwarding to new implementations.
 class InternalMemoBottomSheet extends StatefulWidget {
-  const InternalMemoBottomSheet({Key? key}) : super(key: key);
+  const InternalMemoBottomSheet({super.key});
 
   @override
-  State<InternalMemoBottomSheet> createState() => _InternalMemoBottomSheetState();
+  State<InternalMemoBottomSheet> createState() =>
+      _InternalMemoBottomSheetState();
 }
 
 class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
@@ -422,136 +430,165 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.5,
-      minChildSize: 0.3,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-          ),
-          child: Column(
-            children: [
-              // Header
-              Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFE8F5E9),
-                      Color(0xFFFFFFFF),
-                    ],
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Column(
+              children: [
+                // Header
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFE8F5E9),
+                        Color(0xFFFFFFFF),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                    ),
                   ),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(16),
-                  ),
-                ),
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6BFF4F),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Internal Memo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1D2838))),
-                          const SizedBox(height: 4),
-                          Text('Team collaboration space', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(width: 32, height: 32, alignment: Alignment.center, child: Icon(Icons.close, color: Colors.grey[700], size: 24)),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Conversation list
-              Expanded(
-                child: Container(
-                  color: Colors.white,
                   padding: const EdgeInsets.all(20),
-                  child: ListView.builder(
-                    controller: scrollController,
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final m = _messages[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildMessage(
-                          iconColor: index % 2 == 0 ? const Color(0xFFFF4F4F) : const Color(0xFF4F9DFF),
-                          icon: index % 2 == 0 ? Icons.shield_outlined : Icons.groups_outlined,
-                          userName: m['userName'] ?? '',
-                          userRole: m['userRole'] ?? '',
-                          timestamp: m['timestamp'] ?? '',
-                          message: m['message'] ?? '',
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // Message input
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Colors.grey[200]!, width: 1)),
-                ),
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(color: const Color(0xFFEEEEEE), borderRadius: BorderRadius.circular(24)),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        child: TextField(
-                          controller: _messageController,
-                          decoration: InputDecoration(
-                            hintText: 'Type a message...',
-                            hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF1D2838)),
-                          onSubmitted: (_) => _sendMessage(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: _sendMessage,
-                      child: Container(
+                  child: Row(
+                    children: [
+                      Container(
                         width: 48,
                         height: 48,
-                        decoration: BoxDecoration(color: const Color(0xFF6BFF4F), shape: BoxShape.circle),
-                        child: const Icon(Icons.send, color: Colors.white, size: 20),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF6BFF4F),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.chat_bubble_outline,
+                            color: Colors.white, size: 24),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Internal Memo',
+                                style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1D2838))),
+                            const SizedBox(height: 4),
+                            Text('Team collaboration space',
+                                style: TextStyle(
+                                    fontSize: 14, color: Colors.grey[600])),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            child: Icon(Icons.close,
+                                color: Colors.grey[700], size: 24)),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+
+                // Conversation list
+                Expanded(
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(20),
+                    child: ListView.builder(
+                      controller: scrollController,
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final m = _messages[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _buildMessage(
+                            iconColor: index % 2 == 0
+                                ? const Color(0xFFFF4F4F)
+                                : const Color(0xFF4F9DFF),
+                            icon: index % 2 == 0
+                                ? Icons.shield_outlined
+                                : Icons.groups_outlined,
+                            userName: m['userName'] ?? '',
+                            userRole: m['userRole'] ?? '',
+                            timestamp: m['timestamp'] ?? '',
+                            message: m['message'] ?? '',
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                // Message input
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                        top: BorderSide(color: Colors.grey[200]!, width: 1)),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                              color: const Color(0xFFEEEEEE),
+                              borderRadius: BorderRadius.circular(24)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          child: TextField(
+                            controller: _messageController,
+                            decoration: InputDecoration(
+                              hintText: 'Type a message...',
+                              hintStyle: TextStyle(
+                                  color: Colors.grey[500], fontSize: 14),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            style: const TextStyle(
+                                fontSize: 14, color: Color(0xFF1D2838)),
+                            onSubmitted: (_) => _sendMessage(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTap: _sendMessage,
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFF6BFF4F), shape: BoxShape.circle),
+                          child: const Icon(Icons.send,
+                              color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -586,19 +623,32 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(userName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1D2838))),
-                        Text(userRole, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                        Text(userName,
+                            style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1D2838))),
+                        Text(userRole,
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.grey[600])),
                       ],
                     ),
                   ),
-                  Text(timestamp, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                  Text(timestamp,
+                      style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                 ],
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(color: const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey[200]!, width: 1)),
-                child: Text(message, style: const TextStyle(fontSize: 14, color: Color(0xFF1D2838))),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey[200]!, width: 1)),
+                child: Text(message,
+                    style: const TextStyle(
+                        fontSize: 14, color: Color(0xFF1D2838))),
               ),
             ],
           ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'screens/common/splash_screen.dart'; 
-import 'services/language_service.dart'; 
+import 'screens/common/splash_screen.dart';
+import 'services/language_service.dart';
 
 import 'package:firebase_core/firebase_core.dart'; // Add this
 import 'firebase_options.dart';                  // Add this
@@ -9,7 +9,7 @@ void main() async {
   // 1. Ensure Flutter bindings are initialized (Required for async code in main)
   WidgetsFlutterBinding.ensureInitialized();
 
-    // 2. This starts the connection to your Firebase project.
+  // 2. This starts the connection to your Firebase project.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
