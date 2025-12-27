@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'admin_chatbot_screen.dart';
 import 'package:go_report/services/firebase_service.dart';
 import 'admin_home_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 // PDF and Printing libraries
 import 'package:pdf/pdf.dart';
@@ -76,19 +77,19 @@ class AppDecorations {
 }
 
 class AppTextStyles {
-  static const TextStyle sectionTitle = TextStyle(
+  static TextStyle sectionTitle = GoogleFonts.poppins(
     color: AppColors.textDark,
     fontSize: 18,
   );
-  static const TextStyle inputText = TextStyle(
+  static TextStyle inputText = GoogleFonts.poppins(
     color: AppColors.textDark,
     fontSize: 16,
   );
-  static const TextStyle hintText = TextStyle(
+  static TextStyle hintText = GoogleFonts.poppins(
     color: AppColors.textMuted,
     fontSize: 16,
   );
-  static const TextStyle buttonText = TextStyle(
+  static TextStyle buttonText = GoogleFonts.poppins(
     color: AppColors.primary,
     fontSize: 14,
   );
@@ -292,7 +293,7 @@ class NumberBadge extends StatelessWidget {
       child: Center(
         child: Text(
           '$number',
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             color: filled ? AppColors.primary : AppColors.textDark,
             fontSize: 12,
           ),
@@ -357,7 +358,7 @@ class CustomAppBar extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 title,
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   color: AppColors.primary,
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -389,7 +390,7 @@ class CustomAppBar extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     "${(progress * 100).toInt()}%",
-                    style: const TextStyle(
+                    style: GoogleFonts.poppins(
                       color: AppColors.textGray,
                       fontSize: 12,
                     ),
@@ -1034,7 +1035,7 @@ class CreateReportState extends State<CreateReport> {
           padding: const EdgeInsets.only(right: 16),
           child: DropdownButtonFormField<String>(
             value: selectedCategory,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "Select category...",
               hintStyle: AppTextStyles.hintText,
               isDense: true,
@@ -1181,7 +1182,7 @@ class CreateReportState extends State<CreateReport> {
                   controller: _activityNameControllers[index],
                   style: AppTextStyles.inputText,
                   onChanged: (v) => activities[index].name = v,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: "Activity name",
                     hintStyle: AppTextStyles.hintText,
                     isDense: true,
@@ -1219,7 +1220,7 @@ class CreateReportState extends State<CreateReport> {
                   maxLines: null,
                   style: AppTextStyles.inputText,
                   onChanged: (v) => activities[index].description = v,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: "Activity description...",
                     hintStyle: AppTextStyles.hintText,
                     isDense: true,
@@ -1246,7 +1247,7 @@ class CreateReportState extends State<CreateReport> {
                                 'MMM dd, yyyy',
                               ).format(activities[index].date!)
                             : "Select date",
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           color: activities[index].date != null
                               ? AppColors.textDark
                               : AppColors.textMuted,
@@ -1367,7 +1368,7 @@ class CreateReportState extends State<CreateReport> {
                           controller: _captionControllers[i],
                           style: AppTextStyles.inputText,
                           onChanged: (v) => imageCaptions[i] = v,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Edit caption...',
                             hintStyle: AppTextStyles.hintText,
                             isDense: true,
@@ -1379,9 +1380,9 @@ class CreateReportState extends State<CreateReport> {
                     : Container(
                         height: 80,
                         alignment: Alignment.centerLeft,
-                        child: const Text(
+                        child: Text(
                           'Click "Generate AI Caption" to add caption',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             color: AppColors.textMuted,
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
