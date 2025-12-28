@@ -26,7 +26,7 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   final List<Map<String, dynamic>> _allReports = [
     {
       "id": "1",
-      "title": "Mobile App Design",
+      "title": " App Design",
       "type": "Project",
       "status": "Published",
       "created": "04-28-2025",
@@ -282,33 +282,35 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
         color: bgColor,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, color: iconColor, size: 24),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: Colors.grey[700],
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          //mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Icon(icon, color: iconColor, size: 24),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: Colors.grey[700],
+                  ),
                 ),
-              ),
-              Text(
-                count.toString(),
-                style: GoogleFonts.poppins(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: kDarkBlue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+                // Text(
+                //   count.toString(),
+                //   style: GoogleFonts.poppins(
+                //     fontSize: 24,
+                //     fontWeight: FontWeight.bold,
+                //     color: kDarkBlue,
+                //   ),
+                // ),
+              ],
+            ),
+          ],
+        ),
+
     );
   }
 
@@ -484,12 +486,12 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PublicPreviewReportScreen(report: report),
-                  ),
-                );
+                // Navigator.push(
+                //   context,
+                //   MaterialPageRoute(
+                //     builder: (context) => PublicPreviewReportScreen(report: report),
+                //   ),
+                // );
               },
               icon: const Icon(Icons.visibility),
               label: Text(

@@ -1,5 +1,11 @@
+import 'dart:ffi';
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../types/report.dart';
+import '../../utils/database.dart';
 import 'public_preview_report.dart';
 
 // --- COLORS ---
@@ -20,105 +26,41 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  // All reports data (both saved and not saved)
-  final List<Map<String, dynamic>> _allReports = [
-    {
-      "id": "1",
-      "title": "Mobile App Design",
-      "type": "Project",
-      "status": "Published",
-      "created": "05-02-2025",
-      "lastModified": "05-05-2025",
-      "downloads": 90,
-      "visibility": "Public",
-      "author": "Raynold K",
-      "pages": 8,
-      "views": "2.4k",
-      "description": "Comprehensive design documentation for the new mobile application including UI components, user flows, and design system guidelines.",
-      "isSaved": true,
-      "isExpanded": false,
-    },
-    {
-      "id": "2",
-      "title": "UI/UX Research Report",
-      "type": "Progress",
-      "status": "Progress",
-      "created": "04-28-2025",
-      "lastModified": "05-04-2025",
-      "downloads": 45,
-      "visibility": "Public",
-      "author": "Raynold",
-      "description": "User research findings from usability testing sessions.",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "3",
-      "title": "Monthly Board Meeting",
-      "type": "Event",
-      "status": "Published",
-      "created": "04-20-2025",
-      "lastModified": "04-25-2025",
-      "downloads": 12,
-      "visibility": "Public",
-      "author": "Sarah",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "4",
-      "title": "Q1 Financial Report",
-      "type": "Visit",
-      "status": "Published",
-      "created": "03-15-2025",
-      "lastModified": "03-20-2025",
-      "downloads": 89,
-      "visibility": "Public",
-      "author": "Michael",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "5",
-      "title": "Market Analysis 2025",
-      "type": "Progress",
-      "status": "Ongoing",
-      "created": "05-01-2025",
-      "lastModified": "05-10-2025",
-      "downloads": 67,
-      "visibility": "Public",
-      "author": "Emma",
-      "isSaved": true,
-      "isExpanded": false,
-    },
-    {
-      "id": "6",
-      "title": "Product Launch Strategy",
-      "type": "Project",
-      "status": "Draft",
-      "created": "04-10-2025",
-      "lastModified": "04-15-2025",
-      "downloads": 23,
-      "visibility": "Public",
-      "author": "David",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-  ];
 
-  List<Map<String, dynamic>> get _filteredReports {
+  late List<SavedReport> _allReports = [];
+
+  //Future<List<SavedReport>> getReports() async {
+  Future<void> getReports() async {
+    final querySnapshot = await db.collection("reports").get();
+
+    final result = querySnapshot.docs
+        .map((doc) => SavedReport.fromMap(doc.data()))
+        .toList();
+
+    setState(() {
+      _allReports = result;
+    });
+    //return result;
+  }
+  @override
+  void initState() {
+    super.initState();
+    getReports();
+  }
+
+  List<SavedReport> get _filteredReports {
     // Filter by type and search query
     var reports = _allReports.where((report) {
-      bool matchesFilter = _selectedFilter == 'All' || report['type'] == _selectedFilter;
+      bool matchesFilter = _selectedFilter == 'All' || report.category == _selectedFilter;
       bool matchesSearch = _searchQuery.isEmpty ||
-          report['title'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
+          report.projectTitle.toString().toLowerCase().contains(_searchQuery.toLowerCase());
       return matchesFilter && matchesSearch;
     }).toList();
 
     // Sort: Bookmarked reports on top, then non-bookmarked
     reports.sort((a, b) {
-      bool aSaved = a['isSaved'] ?? false;
-      bool bSaved = b['isSaved'] ?? false;
+      bool aSaved = a.isSaved ?? false;
+      bool bSaved = b.isSaved ?? false;
 
       if (aSaved && !bSaved) return -1; // a comes first
       if (!aSaved && bSaved) return 1;  // b comes first
@@ -128,17 +70,17 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     return reports;
   }
 
-  void _toggleSaveReport(String reportId) {
+  void _toggleSaveReport(int reportId) {
     setState(() {
-      int index = _allReports.indexWhere((r) => r['id'] == reportId);
+      int index = _allReports.indexWhere((r) => r.id == reportId);
       if (index != -1) {
-        _allReports[index]['isSaved'] = !_allReports[index]['isSaved'];
+        _allReports[index].isSaved = !_allReports[index].isSaved;
       }
     });
 
     // Show appropriate message
-    int index = _allReports.indexWhere((r) => r['id'] == reportId);
-    bool isSaved = index != -1 ? _allReports[index]['isSaved'] : false;
+    int index = _allReports.indexWhere((r) => r.id == reportId);
+    bool isSaved = index != -1 ? _allReports[index].isSaved : false;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -149,11 +91,11 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     );
   }
 
-  void _toggleExpandReport(String reportId) {
+  void _toggleExpandReport(int reportId) {
     setState(() {
-      int index = _allReports.indexWhere((r) => r['id'] == reportId);
+      int index = _allReports.indexWhere((r) => r.id == reportId);
       if (index != -1) {
-        _allReports[index]['isExpanded'] = !_allReports[index]['isExpanded'];
+        _allReports[index].isExpanded= !_allReports[index].isExpanded;
       }
     });
   }
@@ -310,14 +252,14 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     }
 
     return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _filteredReports.length,
-      itemBuilder: (context, index) {
-        final report = _filteredReports[index];
-        return _buildReportCard(report);
-      },
-    );
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _allReports.length,
+            itemBuilder: (context, index) {
+              final report = _allReports[index];
+              return _buildReportCard(report);
+            },
+          );
   }
 
   Widget _buildEmptyState() {
@@ -364,9 +306,8 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     );
   }
 
-  Widget _buildReportCard(Map<String, dynamic> report) {
-    final isExpanded = report['isExpanded'] ?? false;
-    final isSaved = report['isSaved'] ?? false;
+  Widget _buildReportCard(SavedReport report) {
+
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -381,12 +322,13 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
           ),
         ],
       ),
+
       child: Column(
         children: [
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             title: Text(
-              report['title'],
+              report.projectTitle,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
@@ -394,7 +336,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
               ),
             ),
             subtitle: Text(
-              report['type'],
+              report.category,
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 color: Colors.grey[600],
@@ -405,28 +347,28 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
               children: [
                 IconButton(
                   icon: Icon(
-                    isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    color: isSaved ? primaryGreen : Colors.grey[400],
+                    report.isSaved ? Icons.bookmark : Icons.bookmark_border,
+                    color: report.isSaved ? primaryGreen : Colors.grey[400],
                   ),
-                  onPressed: () => _toggleSaveReport(report['id']),
+                  onPressed: () => _toggleSaveReport(report.id),
                 ),
                 IconButton(
                   icon: Icon(
-                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    report.isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                     color: Colors.grey[600],
                   ),
-                  onPressed: () => _toggleExpandReport(report['id']),
+                  onPressed: () => _toggleExpandReport(report.id),
                 ),
               ],
             ),
           ),
-          if (isExpanded) _buildExpandedContent(report),
+          if (report.isExpanded) _buildExpandedContent(report),
         ],
-      ),
-    );
-  }
+     ),
+     );
+   }
 
-  Widget _buildExpandedContent(Map<String, dynamic> report) {
+  Widget _buildExpandedContent(SavedReport report) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -437,18 +379,18 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildDetailRow('Status', report['status'], _getStatusColor(report['status'])),
-          if (report['created'] != null)
-            _buildDetailRow('Created', report['created'], null),
-          if (report['lastModified'] != null)
-            _buildDetailRow('Last Modified', report['lastModified'], null),
-          _buildDetailRow('Downloads', report['downloads'].toString(), null),
-          _buildDetailRow('Visibility', report['visibility'], Colors.green),
-          _buildDetailRow('Author', report['author'], null),
-          if (report['description'] != null) ...[
+          _buildDetailRow('Status', report.status, _getStatusColor(report.status)),
+          if (report.createdAt != null)
+            _buildDetailRow('Created', report.createdAt.toString(), null),
+          if (report.updatedAt != null)
+            _buildDetailRow('Last Modified', report.updatedAt.toString(), null),
+          _buildDetailRow('Downloads', report.downloads.toString(), null),
+          _buildDetailRow('Visibility', report.visibility, Colors.green),
+          _buildDetailRow('Author', report.author, null),
+          if (report.summary != null) ...[
             const SizedBox(height: 12),
             Text(
-              report['description'],
+              report.summary,
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 color: Colors.grey[600],
@@ -562,3 +504,6 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     super.dispose();
   }
 }
+
+
+
