@@ -1,0 +1,54 @@
+import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class SavedReport {
+  final String category;
+  final DateTime createdAt;
+  final String projectTitle;
+  final String status;
+  final String summary;
+  final DateTime updatedAt;
+  bool isExpanded;
+  bool isSaved;
+  final int id;
+  final String author;
+  final int downloads;
+  final String visibility;
+  final int pages;
+
+  SavedReport({
+    required this.category,
+    required this.createdAt,
+    required this.projectTitle,
+    required this.status,
+    required this.summary,
+    required this.updatedAt,
+    this.isExpanded=false,
+    this.isSaved=false,
+    required this.id,
+    required this.author,
+    required this.downloads,
+    required this.visibility,
+    required this.pages,
+  });
+
+
+  factory SavedReport.fromMap(Map<String, dynamic> data) {
+    Random rng=new Random();
+    return SavedReport(
+        category: data['category'] ?? '',
+        createdAt: (data['createdAt'] as Timestamp).toDate(),
+        projectTitle: data['projectTitle'] ?? '',
+        status: data['status'] ?? '',
+        summary: data['summary'] ?? '',
+        updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+        isExpanded: data['isExpanded']??false,
+        isSaved: data['isSaved']??false,
+        id:rng.nextInt(100),
+        author: data['author']??'',
+        downloads: data['downloads']??0,
+        visibility: data['visibility']??'Public',
+        pages: data['pages']??0,
+    );
+  }
+}
