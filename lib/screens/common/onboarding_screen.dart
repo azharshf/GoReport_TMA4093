@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../auth/login_screen.dart'; 
 
-// Unified Color Constants
+// --- CONSTANTS ---
 const Color kLimeGreen = Color(0xFFC0E945);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 const Color kGreyBg = Color(0xFFF3F4F6);
@@ -15,37 +16,33 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  // --- STATE VARIABLES ---
   final PageController _controller = PageController();
   int _currentIndex = 0;
 
-  // UPDATED CONTENT DATA
-  // I have added Unsplash URLs that match your descriptions specifically.
-  List<Map<String, String>> contents = [
+  // --- DATA ---
+  final List<Map<String, String>> contents = [
     {
       "title": "Automate Your Reporting",
-      "desc":
-          "Leverage AI to instantly turn meeting notes and photos into structured documents.",
-      // Image: A modern laptop with data analysis/AI graphics
+      "desc": "Leverage AI to instantly turn meeting notes and photos into structured documents.",
       "image": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop", 
     },
     {
       "title": "Collaborate in Real-Time",
-      "desc":
-          "Share reports instantly with your team and edit together seamlessly.",
-      // Image: Diverse team working together in a modern office
+      "desc": "Share reports instantly with your team and edit together seamlessly.",
       "image": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=800&auto=format&fit=crop",
     },
     {
       "title": "Organize Events Easily",
       "desc": "Keep track of all your schedules and tasks in one place.",
-      // Image: A clean calendar/planning setup
       "image": "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?q=80&w=800&auto=format&fit=crop", 
     },
   ];
 
+  // --- LOGIC: FINISH ONBOARDING ---
   Future<void> _completeOnboarding(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('seenOnboarding', true);
+    await prefs.setBool('seenOnboarding', true); // Save flag
 
     if (context.mounted) {
       Navigator.pushReplacement(
@@ -62,7 +59,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // 1. TOP BAR (Skip Button)
+            // 1. TOP BAR (SKIP BUTTON)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Row(
@@ -73,7 +70,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       onPressed: () => _completeOnboarding(context),
                       child: Text(
                         "Skip",
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           color: Colors.grey[600],
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -84,16 +81,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
 
-            // 2. IMAGE SECTION (Updated Logic)
+            // 2. IMAGE CAROUSEL
             Expanded(
               flex: 5,
               child: PageView.builder(
                 controller: _controller,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentIndex = index;
-                  });
-                },
+                onPageChanged: (index) => setState(() => _currentIndex = index),
                 itemCount: contents.length,
                 itemBuilder: (context, index) {
                   return Padding(
@@ -101,11 +94,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: kGreyBg,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          )
+                        ],
                       ),
-                      width: double.infinity,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(24),
                         child: _buildImage(contents[index]['image']!),
                       ),
                     ),
@@ -114,24 +113,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
 
-            // 3. TEXT & CONTROLS SECTION
+            // 3. TEXT & CONTROLS
             Expanded(
               flex: 4,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
                 child: Column(
                   children: [
-                    // Dots
+                    // Dot Indicators
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
                         contents.length,
-                        (index) => buildDot(index, context),
+                        (index) => _buildDot(index),
                       ),
                     ),
                     const SizedBox(height: 30),
 
-                    // Title & Desc
+                    // Title & Description
                     Expanded(
                       child: Column(
                         children: [
@@ -141,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               contents[_currentIndex]['title']!,
                               key: ValueKey<String>(contents[_currentIndex]['title']!),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: GoogleFonts.poppins(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
                                 color: kDarkBlue,
@@ -156,10 +155,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               contents[_currentIndex]['desc']!,
                               key: ValueKey<String>(contents[_currentIndex]['desc']!),
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: GoogleFonts.poppins(
                                 fontSize: 14,
                                 color: Colors.grey[600],
-                                height: 1.5,
+                                height: 1.6,
                               ),
                             ),
                           ),
@@ -167,7 +166,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
 
-                    // Buttons
+                    // Navigation Buttons
                     _currentIndex == contents.length - 1
                         ? SizedBox(
                             width: double.infinity,
@@ -177,13 +176,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: kLimeGreen,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                                 elevation: 0,
                               ),
-                              child: const Text(
+                              child: Text(
                                 "Get Started",
-                                style: TextStyle(
+                                style: GoogleFonts.poppins(
                                   color: Colors.white,
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -194,6 +193,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              // Back Button
                               _currentIndex > 0
                                   ? IconButton(
                                       onPressed: () {
@@ -205,6 +205,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       icon: const Icon(Icons.arrow_back, color: Colors.grey),
                                     )
                                   : const SizedBox(width: 48),
+
+                              // Next Button
                               GestureDetector(
                                 onTap: () {
                                   _controller.nextPage(
@@ -219,11 +221,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     color: kLimeGreen,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
-                                    Icons.arrow_forward,
-                                    color: Colors.white,
-                                    size: 30,
-                                  ),
+                                  child: const Icon(Icons.arrow_forward, color: Colors.white, size: 28),
                                 ),
                               ),
                             ],
@@ -238,44 +236,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Helper to switch between Network image (testing) and Asset image (production)
+  // --- HELPER WIDGETS ---
+
   Widget _buildImage(String path) {
-    if (path.isEmpty) {
-      return Center(
-        child: Icon(Icons.auto_awesome_motion, size: 80, color: Colors.grey[400]),
-      );
-    }
-    // If it is a web URL
+    if (path.isEmpty) return const Icon(Icons.image, size: 50, color: Colors.grey);
     if (path.startsWith('http')) {
       return Image.network(
-        path,
+        path, 
         fit: BoxFit.cover,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Center(
-             child: CircularProgressIndicator(
-               value: loadingProgress.expectedTotalBytes != null
-                   ? loadingProgress.cumulativeBytesLoaded / 
-                     loadingProgress.expectedTotalBytes!
-                   : null,
-               color: kLimeGreen,
-             ),
-          );
-        },
-        errorBuilder: (context, error, stackTrace) => 
-            const Icon(Icons.broken_image, color: Colors.grey),
+        errorBuilder: (_,__,___) => const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
       );
     }
-    // If it is a local asset
     return Image.asset(
-      path,
+      path, 
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => 
-          const Icon(Icons.broken_image, color: Colors.grey),
+      errorBuilder: (_,__,___) => const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
     );
   }
 
-  AnimatedContainer buildDot(int index, BuildContext context) {
+  Widget _buildDot(int index) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       height: 6,
