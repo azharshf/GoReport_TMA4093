@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../auth/login_screen.dart'; // IMPORTANT: Imports your Login Screen
+import '../auth/login_screen.dart'; 
 
 // Unified Color Constants
 const Color kLimeGreen = Color(0xFFC0E945);
@@ -18,34 +18,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentIndex = 0;
 
-  // Content Data
+  // UPDATED CONTENT DATA
+  // I have added Unsplash URLs that match your descriptions specifically.
   List<Map<String, String>> contents = [
     {
       "title": "Automate Your Reporting",
       "desc":
           "Leverage AI to instantly turn meeting notes and photos into structured documents.",
-      "image": "", // Shows placeholder icon
+      // Image: A modern laptop with data analysis/AI graphics
+      "image": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop", 
     },
     {
       "title": "Collaborate in Real-Time",
       "desc":
           "Share reports instantly with your team and edit together seamlessly.",
-      "image": "", // Shows placeholder icon
+      // Image: Diverse team working together in a modern office
+      "image": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=800&auto=format&fit=crop",
     },
     {
       "title": "Organize Events Easily",
       "desc": "Keep track of all your schedules and tasks in one place.",
-      "image": "assets/onboarding_bg.png", // Loads your actual asset
+      // Image: A clean calendar/planning setup
+      "image": "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?q=80&w=800&auto=format&fit=crop", 
     },
   ];
 
-  // Logic to save "seen" status and navigate
   Future<void> _completeOnboarding(BuildContext context) async {
-    // 1. Save the flag so this screen never shows again
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('seenOnboarding', true);
 
-    // 2. Navigate to Login
     if (context.mounted) {
       Navigator.pushReplacement(
         context,
@@ -67,7 +68,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  // Only show Skip if not on the last page
                   if (_currentIndex != contents.length - 1)
                     TextButton(
                       onPressed: () => _completeOnboarding(context),
@@ -84,7 +84,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
 
-            // 2. IMAGE SECTION
+            // 2. IMAGE SECTION (Updated Logic)
             Expanded(
               flex: 5,
               child: PageView.builder(
@@ -106,25 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       width: double.infinity,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
-                        child: contents[index]['image']!.isNotEmpty
-                            ? Image.asset(
-                                contents[index]['image']!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (c, e, s) => const Center(
-                                  child: Icon(
-                                    Icons.broken_image,
-                                    size: 60,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              )
-                            : Center(
-                                child: Icon(
-                                  Icons.auto_awesome_motion,
-                                  size: 80,
-                                  color: Colors.grey[400],
-                                ),
-                              ),
+                        child: _buildImage(contents[index]['image']!),
                       ),
                     ),
                   );
@@ -136,13 +118,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               flex: 4,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 30,
-                  vertical: 20,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
                 child: Column(
                   children: [
-                    // Animated Dots
+                    // Dots
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
@@ -150,10 +129,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         (index) => buildDot(index, context),
                       ),
                     ),
-
                     const SizedBox(height: 30),
 
-                    // Title & Description (Animated Switcher for smoothness)
+                    // Title & Desc
                     Expanded(
                       child: Column(
                         children: [
@@ -161,9 +139,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             duration: const Duration(milliseconds: 300),
                             child: Text(
                               contents[_currentIndex]['title']!,
-                              key: ValueKey<String>(
-                                contents[_currentIndex]['title']!,
-                              ),
+                              key: ValueKey<String>(contents[_currentIndex]['title']!),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 26,
@@ -178,9 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             duration: const Duration(milliseconds: 300),
                             child: Text(
                               contents[_currentIndex]['desc']!,
-                              key: ValueKey<String>(
-                                contents[_currentIndex]['desc']!,
-                              ),
+                              key: ValueKey<String>(contents[_currentIndex]['desc']!),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 14,
@@ -193,7 +167,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
 
-                    // Bottom Buttons
+                    // Buttons
                     _currentIndex == contents.length - 1
                         ? SizedBox(
                             width: double.infinity,
@@ -220,25 +194,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              // Back Button
                               _currentIndex > 0
                                   ? IconButton(
                                       onPressed: () {
                                         _controller.previousPage(
-                                          duration: const Duration(
-                                            milliseconds: 300,
-                                          ),
+                                          duration: const Duration(milliseconds: 300),
                                           curve: Curves.easeIn,
                                         );
                                       },
-                                      icon: const Icon(
-                                        Icons.arrow_back,
-                                        color: Colors.grey,
-                                      ),
+                                      icon: const Icon(Icons.arrow_back, color: Colors.grey),
                                     )
                                   : const SizedBox(width: 48),
-
-                              // Next Button
                               GestureDetector(
                                 onTap: () {
                                   _controller.nextPage(
@@ -272,7 +238,43 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Animated Dot Builder
+  // Helper to switch between Network image (testing) and Asset image (production)
+  Widget _buildImage(String path) {
+    if (path.isEmpty) {
+      return Center(
+        child: Icon(Icons.auto_awesome_motion, size: 80, color: Colors.grey[400]),
+      );
+    }
+    // If it is a web URL
+    if (path.startsWith('http')) {
+      return Image.network(
+        path,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Center(
+             child: CircularProgressIndicator(
+               value: loadingProgress.expectedTotalBytes != null
+                   ? loadingProgress.cumulativeBytesLoaded / 
+                     loadingProgress.expectedTotalBytes!
+                   : null,
+               color: kLimeGreen,
+             ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) => 
+            const Icon(Icons.broken_image, color: Colors.grey),
+      );
+    }
+    // If it is a local asset
+    return Image.asset(
+      path,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => 
+          const Icon(Icons.broken_image, color: Colors.grey),
+    );
+  }
+
   AnimatedContainer buildDot(int index, BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
