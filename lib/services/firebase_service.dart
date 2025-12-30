@@ -5,21 +5,24 @@ class FirebaseService {
   static const String _collection = 'reports';
 
   static Future<String> saveReport({
-    required String projectTitle,
+    required String reportTitle,
     required String? category,
     required String summary,
     required List<String> objectives,
     required List<Map<String, dynamic>> activities,
     required String status, // 'draft', 'ongoing', or 'published'
+    List<Map<String, dynamic>>?
+    images, // List of {imageData: base64, caption: string}
   }) async {
     try {
       final reportData = {
-        'projectTitle': projectTitle,
+        'reportTitle': reportTitle,
         'category': category ?? 'N/A',
         'summary': summary,
         'objectives': objectives,
         'activities': activities,
         'status': status,
+        'images': images ?? [],
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -33,21 +36,24 @@ class FirebaseService {
 
   static Future<void> updateReport({
     required String reportId,
-    required String projectTitle,
+    required String reportTitle,
     required String? category,
     required String summary,
     required List<String> objectives,
     required List<Map<String, dynamic>> activities,
     required String status,
+    List<Map<String, dynamic>>?
+    images, // List of {imageData: base64, caption: string}
   }) async {
     try {
       final reportData = {
-        'projectTitle': projectTitle,
+        'reportTitle': reportTitle,
         'category': category ?? 'N/A',
         'summary': summary,
         'objectives': objectives,
         'activities': activities,
         'status': status,
+        'images': images ?? [],
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
@@ -93,6 +99,21 @@ class FirebaseService {
       await _firestore.collection(_collection).doc(reportId).delete();
     } catch (e) {
       throw Exception('Failed to delete report: $e');
+    }
+  }
+
+  static Future<void> updateReportActiveStatus({
+    required String reportId,
+    required bool isActive,
+  }) async {
+    try {
+      await _firestore.collection(_collection).doc(reportId).update({
+        'isActive': isActive,
+        'status': isActive ? 'published' : 'draft',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Failed to update report status: $e');
     }
   }
 }
