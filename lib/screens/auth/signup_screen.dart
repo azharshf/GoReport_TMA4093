@@ -1,14 +1,32 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'login_screen.dart'; 
-import '../../verification_screen.dart'; // Ensure this exists or point to OTP screen
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'login_screen.dart'; 
 
-// --- THEME ---
+// --- THEME CONSTANTS ---
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 const Color kLightBg = Color(0xFFF8F9FD);
+
+// --- LEGAL TEXT CONSTANTS ---
+const String goReportTermsText = """
+1. ACCEPTANCE OF TERMS
+By downloading, installing, or using the "GoReport" mobile application (the "App"), you agree to be bound by these Terms of Service. This App is developed and maintained by NgeFlutter ("Provider").
+
+2. SERVICE DESCRIPTION
+GoReport is a reporting automation tool designed to assist users in compiling meeting notes, photos, and data into structured documents using Artificial Intelligence (AI).
+
+3. AI DISCLAIMER
+The App utilizes AI technologies to process data. While NgeFlutter strives for accuracy, you acknowledge that AI-generated reports may contain errors. You are solely responsible for reviewing and verifying all reports before sharing or publishing them.
+
+4. USER ACCOUNTS
+You are responsible for maintaining the confidentiality of your login credentials. NgeFlutter reserves the right to terminate accounts that violate these terms or engage in illegal activity.
+
+5. INTELLECTUAL PROPERTY
+All source code, designs, and branding associated with GoReport are the exclusive property of NgeFlutter. You may not reverse engineer or redistribute the App without explicit permission.
+""";
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -23,7 +41,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _isPasswordVisible = false;
-  bool _isTermsAccepted = false;
+  bool _isTermsAccepted = false; 
   bool _hasMinLength = false;
   bool _hasNumber = false;
   bool _hasSpecialChar = false;
@@ -36,59 +54,94 @@ class _SignupScreenState extends State<SignupScreen> {
     });
   }
 
-Future<void> _handleSignUp() async {
-  try {
-    print("DEBUG: Starting Sign Up Process..."); // Tells us if the button works
-
-    UserCredential userCredential = await FirebaseAuth.instance
-        .createUserWithEmailAndPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-    );
-
-    print("DEBUG: Auth Success! UID: ${userCredential.user!.uid}");
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(userCredential.user!.uid)
-        .set({
-      'uid': userCredential.user!.uid,
-      'fullName': _userController.text.trim(),
-      'email': _emailController.text.trim(),
-      'role': 'public',
-      'createdAt': DateTime.now(),
+  // --- SHOW TERMS MODAL ---
+  void _showTermsModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true, // Needed for full height
+      backgroundColor: Colors.transparent,
+      builder: (context) => const TermsModal(),
+    ).then((value) {
+      // Only check the box if they returned 'true' (clicked 'I Accept')
+      if (value == true) {
+        setState(() {
+          _isTermsAccepted = true;
+        });
+      }
     });
+  }
 
-    print("DEBUG: Firestore Success!");
+  Future<void> _handleSignUp() async {
+    // 1. Validation: Terms Accepted?
+    if (!_isTermsAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please read and accept the Terms of Service.")),
+      );
+      // Optional: Open the modal automatically if they forgot
+      _showTermsModal(context);
+      return;
+    }
+
+    // 2. Validation: Password Strength?
+    if (!_hasMinLength || !_hasNumber || !_hasSpecialChar) {
+       ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please ensure your password meets all requirements.")),
+      );
+      return;
+    }
+
+    // 3. Firebase Sign Up
+    try {
+      print("DEBUG: Starting Sign Up Process..."); 
+
+      UserCredential userCredential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      print("DEBUG: Auth Success! UID: ${userCredential.user!.uid}");
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userCredential.user!.uid)
+          .set({
+        'uid': userCredential.user!.uid,
+        'fullName': _userController.text.trim(),
+        'email': _emailController.text.trim(),
+        'role': 'public',
+        'createdAt': DateTime.now(),
+      });
+
+      print("DEBUG: Firestore Success!");
 
       if (mounted) {
-    // We use pushAndRemoveUntil so they can't go "back" to the signup form
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginScreen()),
-      (route) => false, 
-    );
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+          (route) => false, 
+        );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Registration successful! Please log in.")),
-    );
-  }
-  } on FirebaseAuthException catch (e) {
-    print("DEBUG AUTH ERROR: ${e.code} - ${e.message}"); // SPECIFIC ERROR CODE
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Auth Error: ${e.code}")),
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Registration successful! Please log in.")),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      print("DEBUG AUTH ERROR: ${e.code} - ${e.message}");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Auth Error: ${e.code}")),
+        );
+      }
+    } catch (e) {
+      print("DEBUG GENERAL ERROR: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("General Error: $e")),
+        );
+      }
     }
-  } catch (e) {
-    print("DEBUG GENERAL ERROR: $e"); // ANY OTHER ERROR
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("General Error: $e")),
-      );
-    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +224,14 @@ Future<void> _handleSignUp() async {
                         checkColor: kDarkBlue,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         value: _isTermsAccepted,
-                        onChanged: (val) => setState(() => _isTermsAccepted = val ?? false),
+                        onChanged: (val) {
+                          // If user clicks checkbox directly, verify they read it or open modal
+                          if (val == true) {
+                            _showTermsModal(context);
+                          } else {
+                            setState(() => _isTermsAccepted = false);
+                          }
+                        },
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -181,9 +241,16 @@ Future<void> _handleSignUp() async {
                           text: "I agree to the ",
                           style: GoogleFonts.poppins(color: Colors.grey[600], fontSize: 13),
                           children: [
-                            TextSpan(text: "Terms of Service", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
-                            const TextSpan(text: " and "),
-                            TextSpan(text: "Privacy Policy", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
+                            TextSpan(
+                              text: "Terms of Service",
+                              style: GoogleFonts.poppins(
+                                color: kDarkBlue, 
+                                fontWeight: FontWeight.bold,
+                                decoration: TextDecoration.underline,
+                              ),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () => _showTermsModal(context),
+                            ),
                           ],
                         ),
                       ),
@@ -197,9 +264,10 @@ Future<void> _handleSignUp() async {
               FadeInSlide(
                 delay: 0.4,
                 child: BouncyBtn(
-                  onTap: _isTermsAccepted ? _handleSignUp : () {},
+                  onTap: _handleSignUp,
                   child: Opacity(
-                    opacity: _isTermsAccepted ? 1.0 : 0.5,
+                    // Visually dim button if terms not accepted
+                    opacity: _isTermsAccepted ? 1.0 : 0.6,
                     child: Container(
                       width: double.infinity,
                       height: 58,
@@ -223,8 +291,8 @@ Future<void> _handleSignUp() async {
                   children: [
                     Text("Have an account? ", style: GoogleFonts.poppins(color: Colors.grey[600])),
                     GestureDetector(
-                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())), // path, will add firebase for sign in first
-                      child: Text("Sign In", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, decoration: TextDecoration.underline)),// small issues is  how can we know this is admin or public
+                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())), 
+                      child: Text("Sign In", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, decoration: TextDecoration.underline)),
                     ),
                   ],
                 ),
@@ -286,8 +354,177 @@ Future<void> _handleSignUp() async {
   }
 }
 
-// ... Include FadeInSlide and BouncyBtn classes here or import them ...
-// (Assuming shared logic for brevity, see login_screen for implementation)
+// --- NEW MODAL: JUST TERMS OF SERVICE ---
+class TermsModal extends StatefulWidget {
+  const TermsModal({super.key});
+
+  @override
+  State<TermsModal> createState() => _TermsModalState();
+}
+
+class _TermsModalState extends State<TermsModal> {
+  final ScrollController _scrollController = ScrollController();
+  bool _canAgree = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    // Check if we are at the bottom (buffer of 20 pixels)
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 20) {
+      if (!_canAgree) {
+        setState(() {
+          _canAgree = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.90, // 90% Screen Height
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // 1. Fixed Header
+          Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Legal Agreements", style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                    Text("Please read the terms below", style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500])),
+                  ],
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context), 
+                  icon: const Icon(Icons.close, color: Colors.grey)
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+
+          // 2. Scrollable Content (Only Terms of Service)
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  
+                  // --- CARD 1: TERMS OF SERVICE (Blue Theme) ---
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2F5FF), // Light Blue Bg
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE0E7FF)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.gavel_rounded, color: Color(0xFF4B6BFB)),
+                            const SizedBox(width: 10),
+                            Text("Terms of Service", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF4B6BFB))),
+                          ],
+                        ),
+                        const SizedBox(height: 15),
+                        Text(
+                          goReportTermsText, 
+                          style: GoogleFonts.poppins(fontSize: 13, height: 1.6, color: kDarkBlue),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 40),
+                  
+                  // Scroll Hint
+                  Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.keyboard_double_arrow_up_rounded, color: Colors.grey[300]),
+                        Text(
+                          "End of Terms", 
+                          style: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 12, fontStyle: FontStyle.italic)
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+
+          // 3. Bottom Button Area
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))]
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: _canAgree 
+                    ? () => Navigator.pop(context, true) 
+                    : null, 
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryGreen,
+                  disabledBackgroundColor: Colors.grey[300],
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  elevation: _canAgree ? 4 : 0,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_canAgree) const Icon(Icons.check_circle, color: kDarkBlue, size: 20),
+                    if (_canAgree) const SizedBox(width: 8),
+                    Text(
+                      _canAgree ? "I Accept" : "Scroll to the bottom to accept",
+                      style: GoogleFonts.poppins(
+                        color: _canAgree ? kDarkBlue : Colors.grey[500],
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// --- ANIMATION HELPERS ---
+
 class BouncyBtn extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
