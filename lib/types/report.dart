@@ -4,22 +4,23 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class SavedReport {
   final String category;
   final DateTime createdAt;
-  final String projectTitle;
+  final String reportTitle;
   final String status;
   final String summary;
   final DateTime updatedAt;
   bool isExpanded;
   bool isSaved;
-  final int id;
+  final String id;
   final String author;
   final int downloads;
   final String visibility;
   final int pages;
+  bool isFeatured;
 
   SavedReport({
     required this.category,
     required this.createdAt,
-    required this.projectTitle,
+    required this.reportTitle,
     required this.status,
     required this.summary,
     required this.updatedAt,
@@ -30,6 +31,7 @@ class SavedReport {
     required this.downloads,
     required this.visibility,
     required this.pages,
+    this.isFeatured=false,
   });
 
 
@@ -38,17 +40,18 @@ class SavedReport {
     return SavedReport(
         category: data['category'] ?? '',
         createdAt: (data['createdAt'] as Timestamp).toDate(),
-        projectTitle: data['projectTitle'] ?? '',
+        reportTitle: data['reportTitle'] ?? '',
         status: data['status'] ?? '',
         summary: data['summary'] ?? '',
         updatedAt: (data['updatedAt'] as Timestamp).toDate(),
         isExpanded: data['isExpanded']??false,
         isSaved: data['isSaved']??false,
-        id:rng.nextInt(100),
+        id:rng.nextInt(100).toString(),
         author: data['author']??'',
         downloads: data['downloads']??0,
         visibility: data['visibility']??'Public',
         pages: data['pages']??0,
+        isFeatured: data['isFeatured']??false,
     );
   }
 }
