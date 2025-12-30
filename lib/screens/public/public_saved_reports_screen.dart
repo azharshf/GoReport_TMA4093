@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'public_preview_report.dart';
+import 'public_preview_report.dart'; 
 
 // --- COLORS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -9,151 +9,97 @@ const Color kBlue = Color(0xFF2962FF);
 const Color kLightBg = Color(0xFFF8F9FD);
 
 class PublicSavedReportsScreen extends StatefulWidget {
-  const PublicSavedReportsScreen({super.key});
+  // 1. Accept the data and the function from the parent
+  final List<Map<String, dynamic>> savedReports;
+  final Function(String) onToggleSave;
+
+  const PublicSavedReportsScreen({
+    super.key, 
+    required this.savedReports, 
+    required this.onToggleSave
+  });
 
   @override
-  _PublicSavedReportsScreenState createState() => _PublicSavedReportsScreenState();
+  _PublicSavedReportsScreenState createState() =>
+      _PublicSavedReportsScreenState();
 }
+
+// Sorting Enum
+enum SortOption { newest, oldest, aToZ, zToA }
 
 class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   String _selectedFilter = 'All';
   String _searchQuery = '';
+  SortOption _currentSort = SortOption.newest; 
   final TextEditingController _searchController = TextEditingController();
 
-  // All reports data (both saved and not saved)
-  final List<Map<String, dynamic>> _allReports = [
-    {
-      "id": "1",
-      "title": "Mobile App Design",
-      "type": "Project",
-      "status": "Published",
-      "created": "05-02-2025",
-      "lastModified": "05-05-2025",
-      "downloads": 90,
-      "visibility": "Public",
-      "author": "Raynold K",
-      "pages": 8,
-      "views": "2.4k",
-      "description": "Comprehensive design documentation for the new mobile application including UI components, user flows, and design system guidelines.",
-      "isSaved": true,
-      "isExpanded": false,
-    },
-    {
-      "id": "2",
-      "title": "UI/UX Research Report",
-      "type": "Progress",
-      "status": "Progress",
-      "created": "04-28-2025",
-      "lastModified": "05-04-2025",
-      "downloads": 45,
-      "visibility": "Public",
-      "author": "Raynold",
-      "description": "User research findings from usability testing sessions.",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "3",
-      "title": "Monthly Board Meeting",
-      "type": "Event",
-      "status": "Published",
-      "created": "04-20-2025",
-      "lastModified": "04-25-2025",
-      "downloads": 12,
-      "visibility": "Public",
-      "author": "Sarah",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "4",
-      "title": "Q1 Financial Report",
-      "type": "Visit",
-      "status": "Published",
-      "created": "03-15-2025",
-      "lastModified": "03-20-2025",
-      "downloads": 89,
-      "visibility": "Public",
-      "author": "Michael",
-      "isSaved": false,
-      "isExpanded": false,
-    },
-    {
-      "id": "5",
-      "title": "Market Analysis 2025",
-      "type": "Progress",
-      "status": "Ongoing",
-      "created": "05-01-2025",
-      "lastModified": "05-10-2025",
-      "downloads": 67,
-      "visibility": "Public",
-      "author": "Emma",
-      "isSaved": true,
-      "isExpanded": false,
-    },
-    {
-      "id": "6",
-      "title": "Product Launch Strategy",
-      "type": "Project",
-      "status": "Draft",
-      "created": "04-10-2025",
-      "lastModified": "04-15-2025",
-      "downloads": 23,
-      "visibility": "Public",
-      "author": "David",
-      "isSaved": false,
-      "isExpanded": false,
-    },
+  final List<String> _filters = [
+    'All',
+    'Project',
+    'Progress',
+    'Event',
+    'Visit',
+    'Draft'
   ];
 
+  // Note: We removed the hardcoded _allReports. 
+  // We now use widget.savedReports
+
   List<Map<String, dynamic>> get _filteredReports {
-    // Filter by type and search query
-    var reports = _allReports.where((report) {
-      bool matchesFilter = _selectedFilter == 'All' || report['type'] == _selectedFilter;
+    // 1. Filter
+    var reports = widget.savedReports.where((report) {
+      bool matchesFilter =
+          _selectedFilter == 'All' || report['type'] == _selectedFilter;
       bool matchesSearch = _searchQuery.isEmpty ||
-          report['title'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
+          report['title']
+              .toString()
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase());
       return matchesFilter && matchesSearch;
     }).toList();
 
-    // Sort: Bookmarked reports on top, then non-bookmarked
+    // 2. Sort
     reports.sort((a, b) {
-      bool aSaved = a['isSaved'] ?? false;
-      bool bSaved = b['isSaved'] ?? false;
-
-      if (aSaved && !bSaved) return -1; // a comes first
-      if (!aSaved && bSaved) return 1;  // b comes first
-      return 0; // maintain original order
+      switch (_currentSort) {
+        case SortOption.newest:
+          return b['created'].compareTo(a['created']); 
+        case SortOption.oldest:
+          return a['created'].compareTo(b['created']); 
+        case SortOption.aToZ:
+          return a['title'].compareTo(b['title']);     
+        case SortOption.zToA:
+          return b['title'].compareTo(a['title']);     
+      }
     });
 
     return reports;
   }
 
-  void _toggleSaveReport(String reportId) {
-    setState(() {
-      int index = _allReports.indexWhere((r) => r['id'] == reportId);
-      if (index != -1) {
-        _allReports[index]['isSaved'] = !_allReports[index]['isSaved'];
-      }
-    });
-
-    // Show appropriate message
-    int index = _allReports.indexWhere((r) => r['id'] == reportId);
-    bool isSaved = index != -1 ? _allReports[index]['isSaved'] : false;
-
+  void _handleToggleSave(String reportId) {
+    // Call the parent function to update the master list
+    widget.onToggleSave(reportId);
+    
+    // Feedback (Optional, since the item will disappear immediately)
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(isSaved ? 'Report saved' : 'Report removed from saved'),
-        duration: Duration(seconds: 2),
+      const SnackBar(
+        content: Text('Removed from collection'),
         backgroundColor: kDarkBlue,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 1),
       ),
     );
   }
 
+  // We keep local state for expansion since it's UI only
+  final Set<String> _expandedIds = {};
+
   void _toggleExpandReport(String reportId) {
     setState(() {
-      int index = _allReports.indexWhere((r) => r['id'] == reportId);
-      if (index != -1) {
-        _allReports[index]['isExpanded'] = !_allReports[index]['isExpanded'];
+      if (_expandedIds.contains(reportId)) {
+        _expandedIds.remove(reportId);
+      } else {
+        _expandedIds.add(reportId);
       }
     });
   }
@@ -163,6 +109,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
       _selectedFilter = 'All';
       _searchQuery = '';
       _searchController.clear();
+      _currentSort = SortOption.newest; 
     });
   }
 
@@ -171,22 +118,43 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     return Scaffold(
       backgroundColor: kLightBg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 20),
-              _buildSearchBar(),
-              const SizedBox(height: 20),
-              _buildFilterSection(),
-              const SizedBox(height: 16),
-              _buildFilterChips(),
-              const SizedBox(height: 16),
-              _buildReportsList(),
-            ],
-          ),
+        child: Column(
+          children: [
+            // Sticky Header Section
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              color: kLightBg,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 20),
+                  _buildSearchBar(),
+                  const SizedBox(height: 20),
+                  _buildFilterAndSortHeader(),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+            // Horizontal Filter List
+            SizedBox(
+              height: 40,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: _filters.length,
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildFilterChip(_filters[index]),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Main List
+            Expanded(child: _buildReportsList()),
+          ],
         ),
       ),
     );
@@ -207,100 +175,139 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: kDarkBlue.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) {
-          setState(() {
-            _searchQuery = value;
-          });
-        },
+        onChanged: (value) => setState(() => _searchQuery = value),
         decoration: InputDecoration(
-          hintText: 'Search reports by title or type...',
-          hintStyle: GoogleFonts.poppins(
-            color: Colors.grey[400],
-            fontSize: 14,
-          ),
+          hintText: 'Search title, project type...',
+          hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 14),
           prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: Icon(Icons.close, color: Colors.grey[400]),
-                  onPressed: () {
-                    setState(() {
-                      _searchQuery = '';
-                      _searchController.clear();
-                    });
-                  },
+                  onPressed: _clearFilters,
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),
     );
   }
 
-  Widget _buildFilterSection() {
+  Widget _buildFilterAndSortHeader() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'All Reports',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: kDarkBlue,
-          ),
-        ),
-        Text(
-          '${_filteredReports.length} result${_filteredReports.length != 1 ? 's' : ''}',
+          '${_filteredReports.length} Reports Found',
           style: GoogleFonts.poppins(
             fontSize: 14,
+            fontWeight: FontWeight.w500,
             color: Colors.grey[600],
           ),
+        ),
+        
+        // SORT DROPDOWN
+        PopupMenuButton<SortOption>(
+          onSelected: (SortOption result) {
+            setState(() {
+              _currentSort = result;
+            });
+          },
+          color: Colors.white,
+          elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sort_rounded, size: 16, color: kDarkBlue),
+                const SizedBox(width: 6),
+                Text(
+                  _getSortLabel(_currentSort),
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: kDarkBlue,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.keyboard_arrow_down, size: 16, color: Colors.grey[500]),
+              ],
+            ),
+          ),
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<SortOption>>[
+            _buildSortMenuItem(SortOption.newest, 'Newest First'),
+            _buildSortMenuItem(SortOption.oldest, 'Oldest First'),
+            _buildSortMenuItem(SortOption.aToZ, 'Title (A-Z)'),
+            _buildSortMenuItem(SortOption.zToA, 'Title (Z-A)'),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildFilterChips() {
-    final filters = ['All', 'Project', 'Progress', 'Event', 'Visit'];
-    return Wrap(
-      spacing: 8,
-      children: filters.map((filter) {
-        final isSelected = _selectedFilter == filter;
-        return FilterChip(
-          label: Text(filter),
-          selected: isSelected,
-          onSelected: (selected) {
-            setState(() {
-              _selectedFilter = filter;
-            });
-          },
-          backgroundColor: Colors.white,
-          selectedColor: kBlue,
-          labelStyle: GoogleFonts.poppins(
-            color: isSelected ? Colors.white : Colors.grey[700],
-            fontWeight: FontWeight.w500,
-            fontSize: 13,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: isSelected ? kBlue : Colors.grey[300]!,
-            ),
-          ),
-        );
-      }).toList(),
+  String _getSortLabel(SortOption option) {
+    switch (option) {
+      case SortOption.newest: return 'Newest';
+      case SortOption.oldest: return 'Oldest';
+      case SortOption.aToZ: return 'A-Z';
+      case SortOption.zToA: return 'Z-A';
+    }
+  }
+
+  PopupMenuItem<SortOption> _buildSortMenuItem(SortOption value, String text) {
+    final isSelected = _currentSort == value;
+    return PopupMenuItem<SortOption>(
+      value: value,
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          color: isSelected ? kBlue : kDarkBlue,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String label) {
+    final isSelected = _selectedFilter == label;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        setState(() => _selectedFilter = label);
+      },
+      selectedColor: kBlue,
+      backgroundColor: Colors.white,
+      side: BorderSide(
+        color: isSelected ? Colors.transparent : Colors.grey[200]!,
+      ),
+      labelStyle: GoogleFonts.poppins(
+        color: isSelected ? Colors.white : Colors.grey[600],
+        fontWeight: FontWeight.w500,
+        fontSize: 13,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      showCheckmark: false,
     );
   }
 
@@ -310,8 +317,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     }
 
     return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       itemCount: _filteredReports.length,
       itemBuilder: (context, index) {
         final report = _filteredReports[index];
@@ -321,106 +327,139 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      padding: const EdgeInsets.all(40),
+    return Center(
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search_off, size: 80, color: Colors.grey[400]),
+          Icon(Icons.bookmark_border, size: 64, color: Colors.grey[300]),
           const SizedBox(height: 16),
           Text(
-            'No reports found',
+            widget.savedReports.isEmpty 
+              ? 'No saved reports yet' 
+              : 'No matching reports',
             style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey[700],
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[600],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Try adjusting your search or filter',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Colors.grey[500],
-            ),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _clearFilters,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: kBlue,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+          if (widget.savedReports.isNotEmpty)
+            TextButton(
+              onPressed: _clearFilters,
+              child: Text(
+                'Clear Filters',
+                style: GoogleFonts.poppins(
+                    color: kBlue, fontWeight: FontWeight.w600),
               ),
             ),
-            child: Text(
-              'Clear Filters',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-            ),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildReportCard(Map<String, dynamic> report) {
-    final isExpanded = report['isExpanded'] ?? false;
-    final isSaved = report['isSaved'] ?? false;
+    // Check local expansion state
+    final isExpanded = _expandedIds.contains(report['id']);
+    // Since this is the saved screen, it is always saved
+    const isSaved = true; 
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
+        border: isExpanded
+            ? Border.all(color: kBlue.withOpacity(0.3), width: 1)
+            : Border.all(color: Colors.transparent),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: kDarkBlue.withOpacity(0.05),
             blurRadius: 10,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            title: Text(
-              report['title'],
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-                color: kDarkBlue,
-              ),
-            ),
-            subtitle: Text(
-              report['type'],
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: Colors.grey[600],
-              ),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: Icon(
-                    isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    color: isSaved ? primaryGreen : Colors.grey[400],
+          InkWell(
+            onTap: () => _toggleExpandReport(report['id']),
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color:
+                                _getStatusColor(report['status']).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            report['status'].toUpperCase(),
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: _getStatusColor(report['status']),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          report['title'],
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: kDarkBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          report['type'],
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: Colors.grey[500],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  onPressed: () => _toggleSaveReport(report['id']),
-                ),
-                IconButton(
-                  icon: Icon(
-                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: Colors.grey[600],
+                  Column(
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.bookmark, // Always filled in saved screen
+                          color: primaryGreen, 
+                        ),
+                        onPressed: () => _handleToggleSave(report['id']),
+                      ),
+                      AnimatedRotation(
+                        turns: isExpanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(Icons.keyboard_arrow_down,
+                            color: Colors.grey[400]),
+                      ),
+                    ],
                   ),
-                  onPressed: () => _toggleExpandReport(report['id']),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          if (isExpanded) _buildExpandedContent(report),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: _buildExpandedContent(report),
+            crossFadeState: isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 300),
+          ),
         ],
       ),
     );
@@ -428,23 +467,15 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
 
   Widget _buildExpandedContent(Map<String, dynamic> report) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Colors.grey[200]!),
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildDetailRow('Status', report['status'], _getStatusColor(report['status'])),
-          if (report['created'] != null)
-            _buildDetailRow('Created', report['created'], null),
-          if (report['lastModified'] != null)
-            _buildDetailRow('Last Modified', report['lastModified'], null),
-          _buildDetailRow('Downloads', report['downloads'].toString(), null),
-          _buildDetailRow('Visibility', report['visibility'], Colors.green),
-          _buildDetailRow('Author', report['author'], null),
+          Divider(color: Colors.grey[100]),
+          const SizedBox(height: 8),
+          _buildDetailRow('Created', report['created'], Icons.calendar_today),
+          _buildDetailRow('Author', report['author'], Icons.person_outline),
+          _buildDetailRow('Downloads', '${report['downloads']}', Icons.download),
           if (report['description'] != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -452,94 +483,72 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 color: Colors.grey[600],
+                height: 1.5,
               ),
             ),
           ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PublicPreviewReportScreen(report: report),
-                  ),
-                );
+                 Navigator.push(
+                   context,
+                   MaterialPageRoute(
+                     builder: (context) => PublicPreviewReportScreen(report: report),
+                   ),
+                 );
               },
-              icon: const Icon(Icons.visibility),
-              label: Text(
-                'Preview',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryGreen,
                 foregroundColor: kDarkBlue,
+                elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value, Color? valueColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(
-            _getIconForLabel(label),
-            size: 16,
-            color: Colors.grey[600],
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: Colors.grey[700],
+              child: Text(
+                'View Full Report',
+                style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
               ),
             ),
           ),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: valueColor ?? kDarkBlue,
-            ),
-          ),
         ],
       ),
     );
   }
 
-  IconData _getIconForLabel(String label) {
-    switch (label) {
-      case 'Status':
-        return Icons.info_outline;
-      case 'Created':
-        return Icons.calendar_today;
-      case 'Last Modified':
-        return Icons.update;
-      case 'Downloads':
-        return Icons.download;
-      case 'Visibility':
-        return Icons.visibility;
-      case 'Author':
-        return Icons.person;
-      default:
-        return Icons.info_outline;
-    }
+  Widget _buildDetailRow(String label, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Colors.grey[400]),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                      fontSize: 13, color: Colors.grey[600]),
+                ),
+                Text(
+                  value,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: kDarkBlue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Color _getStatusColor(String status) {
