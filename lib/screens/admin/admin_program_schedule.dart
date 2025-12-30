@@ -7,9 +7,47 @@ import 'dart:async';
 // --- ADDED IMPORTS FOR LOCALIZATION ---
 import '../common/change_language_screen.dart'; 
 import '../../services/language_service.dart'; 
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
+
+
+
+class ProgramFirestoreService {
+  // Reference to the 'programs' collection in Firestore
+  final CollectionReference _programsCollection =
+      FirebaseFirestore.instance.collection('programs');
+
+  // 1. CREATE
+  Future<void> addProgram(Map<String, dynamic> data) async {
+    await _programsCollection.add(data);
+  }
+
+  // 2. READ (Stream)
+  Stream<QuerySnapshot> getPrograms() {
+    // Orders by date so the list is always sorted
+    return _programsCollection.orderBy('date', descending: false).snapshots();
+  }
+
+  // 3. UPDATE
+  Future<void> updateProgram(String id, Map<String, dynamic> data) async {
+    await _programsCollection.doc(id).update(data);
+  }
+
+  // 4. DELETE
+  Future<void> deleteProgram(String id) async {
+    await _programsCollection.doc(id).delete();
+  }
+
+  // 5. UPDATE STATUS (Specific Helper)
+  Future<void> markAsCompleted(String id) async {
+    await _programsCollection.doc(id).update({
+      'status': 'Completed',
+      'isActive': false,
+    });
+  }
+}
 
 // ---------------------------------------------------------
 // 1. MAIN SCREEN
@@ -28,55 +66,16 @@ class ProgramSchedule extends StatefulWidget {
 }
 
 class _ProgramScheduleState extends State<ProgramSchedule> {
+  // Instance of the service we created above
+  final ProgramFirestoreService _firestoreService = ProgramFirestoreService();
+  
   String _activeFilter = 'All';
   String _searchQuery = '';
-  bool _isLoading = true;
-  
   final TextEditingController _searchController = TextEditingController();
-
-  // Mock Data
-  // In real app, this would come from an API or database
-  final List<Map<String, dynamic>> _programs = [
-    {
-      "id": "1",
-      "title": "Annual Board Meeting",
-      "type": "Event",
-      "status": "Upcoming",
-      "date": "2024-03-15",
-      "time": "10:00 AM",
-      "description": "Quarterly review and strategic planning session.",
-      "isActive": true,
-    },
-    {
-      "id": "2",
-      "title": "Team Building Workshop",
-      "type": "Training",
-      "status": "Completed",
-      "date": "2024-02-20",
-      "time": "02:00 PM",
-      "description": "Fun activities to enhance team cohesion and communication.",
-      "isActive": false,
-    },
-    {
-      "id": "3",
-      "title": "Product Launch Event",
-      "type": "Project",
-      "status": "Upcoming",
-      "date": "2024-03-25",
-      "time": "09:00 AM",
-      "description": "Introducing the new flagship product to partners and media.",
-      "isActive": true,
-    },
-  ];
 
   @override
   void initState() {
     super.initState();
-    // Simulate API Loading
-    Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _isLoading = false);
-    });
-
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text.toLowerCase());
     });
@@ -88,61 +87,43 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
     super.dispose();
   }
 
-  // --- LOGIC: Based on Create / Update ---
-  void _addOrUpdateProgram(Map<String, dynamic> programData) {
-    setState(() {
-      int index = _programs.indexWhere((p) => p['id'] == programData['id']);
-      
-      if (index != -1) {
-        // UPDATE: Remove old and insert updated at TOP (Most recent update)
-        _programs.removeAt(index);
-        _programs.insert(0, programData);
-      } else {
-        // CREATE: Insert at TOP (Most recent created)
-        _programs.insert(0, programData);
-      }
-    });
+  // --- FIRESTORE LOGIC HANDLERS ---
+  
+  void _handleAddOrUpdate(Map<String, dynamic> programData, String? docId) async {
+    if (docId != null) {
+      // It's an update
+      await _firestoreService.updateProgram(docId, programData);
+    } else {
+      // It's a new entry
+      await _firestoreService.addProgram(programData);
+    }
   }
 
   void _deleteProgram(String id) {
-    setState(() {
-      _programs.removeWhere((p) => p['id'] == id);
-    });
+    _firestoreService.deleteProgram(id);
   }
 
   void _markAsCompleted(String id) {
-    setState(() {
-      int index = _programs.indexWhere((p) => p['id'] == id);
-      if (index != -1) {
-        // Update status and move to top
-        var item = _programs[index];
-        item['status'] = 'Completed';
-        item['isActive'] = false;
-        
-        _programs.removeAt(index);
-        _programs.insert(0, item);
-      }
-    });
+    _firestoreService.markAsCompleted(id);
   }
 
-  void _showProgramSheet({Map<String, dynamic>? existingData}) {
+  void _showProgramSheet({Map<String, dynamic>? existingData, String? docId}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        // Note: We are not passing 't' down here, but you could if needed.
-        // For now, the modal manages its own state, or you can wrap it in the builder too.
         return ValueListenableBuilder<Language>(
           valueListenable: languageNotifier,
           builder: (context, language, child) {
-             String t(String key) => AppLocalizations.t(key, language.languageCode);
-             return _CreateProgramSheet(
-                existingData: existingData,
-                onSubmit: _addOrUpdateProgram,
-                t: t, // Pass translation function
+            String t(String key) => AppLocalizations.t(key, language.languageCode);
+            return _CreateProgramSheet(
+              existingData: existingData,
+              docId: docId, // Pass the Firestore ID if editing
+              onSubmit: (data) => _handleAddOrUpdate(data, docId),
+              t: t,
             );
-          }
+          },
         );
       },
     );
@@ -161,9 +142,9 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
           color: isActive ? primaryGreen : Colors.white,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: isActive ? primaryGreen : Colors.grey.shade300),
-          boxShadow: isActive 
-            ? [BoxShadow(color: primaryGreen.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))] 
-            : [],
+          boxShadow: isActive
+              ? [BoxShadow(color: primaryGreen.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))]
+              : [],
         ),
         child: Text(
           text,
@@ -199,22 +180,9 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
 
   @override
   Widget build(BuildContext context) {
-    // Filter Logic
-    final List<Map<String, dynamic>> filteredPrograms = _programs.where((program) {
-      if (_activeFilter != 'All' && program['status'] != _activeFilter) return false;
-      if (_searchQuery.isNotEmpty) {
-        final title = program['title'].toString().toLowerCase();
-        final desc = program['description'].toString().toLowerCase();
-        return title.contains(_searchQuery) || desc.contains(_searchQuery);
-      }
-      return true;
-    }).toList();
-
-    // --- WRAPPED IN LANGUAGE LISTENER ---
     return ValueListenableBuilder<Language>(
       valueListenable: languageNotifier,
       builder: (context, language, child) {
-        // Helper for translation
         String t(String key) => AppLocalizations.t(key, language.languageCode);
 
         return Scaffold(
@@ -225,13 +193,12 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
             elevation: 0,
             automaticallyImplyLeading: false,
             centerTitle: true,
-            // --- CONDITIONAL BACK BUTTON ---
-            leading: widget.enableBackButton 
-              ? IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
-                  onPressed: () => Navigator.pop(context),
-                )
-              : null,
+            leading: widget.enableBackButton
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
+                    onPressed: () => Navigator.pop(context),
+                  )
+                : null,
             title: Text(
               t('program_schedule') == 'program_schedule' ? 'Program Scheduling' : t('program_schedule'),
               style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: kDarkBlue),
@@ -247,7 +214,7 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                       color: primaryGreen,
                       shape: BoxShape.circle,
                       boxShadow: [
-                        BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0,2))
+                        BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 2))
                       ]
                     ),
                     child: const Icon(Icons.add, color: kDarkBlue, size: 24),
@@ -258,6 +225,7 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
           ),
           body: Column(
             children: [
+              // SEARCH BAR
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: TextField(
@@ -275,12 +243,13 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                 ),
               ),
 
+              // FILTER BUTTONS
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Row(
                   children: [
-                    _buildFilterButton('All'), // You can translate these if you have keys like 'filter_all'
+                    _buildFilterButton('All'),
                     _buildFilterButton('Upcoming'),
                     _buildFilterButton('Completed'),
                   ],
@@ -288,29 +257,77 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
               ),
               const SizedBox(height: 10),
 
+              // STREAM BUILDER REPLACES LISTVIEW
               Expanded(
-                child: _isLoading 
-                ? _buildShimmerLoading() 
-                : filteredPrograms.isEmpty 
-                  ? Center(child: Text(t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'), style: GoogleFonts.poppins(color: Colors.grey)))
-                  : ListView.builder(
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: _firestoreService.getPrograms(),
+                  builder: (context, snapshot) {
+                    // 1. Handling Loading State
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return _buildShimmerLoading();
+                    }
+
+                    // 2. Handling Error
+                    if (snapshot.hasError) {
+                      return Center(child: Text("Error loading data", style: GoogleFonts.poppins(color: Colors.red)));
+                    }
+
+                    // 3. Handling Data
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return Center(
+                        child: Text(
+                          t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'),
+                          style: GoogleFonts.poppins(color: Colors.grey),
+                        ),
+                      );
+                    }
+
+                    final docs = snapshot.data!.docs;
+
+                    // 4. Client-side Filtering
+                    final filteredPrograms = docs.where((doc) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      
+                      // Filter by Status Tag
+                      if (_activeFilter != 'All' && data['status'] != _activeFilter) return false;
+                      
+                      // Filter by Search Query
+                      if (_searchQuery.isNotEmpty) {
+                        final title = (data['title'] ?? '').toString().toLowerCase();
+                        final desc = (data['description'] ?? '').toString().toLowerCase();
+                        return title.contains(_searchQuery) || desc.contains(_searchQuery);
+                      }
+                      return true;
+                    }).toList();
+
+                    if (filteredPrograms.isEmpty) {
+                       return Center(child: Text("No matches found", style: GoogleFonts.poppins(color: Colors.grey)));
+                    }
+
+                    return ListView.builder(
                       itemCount: filteredPrograms.length,
                       padding: const EdgeInsets.only(top: 10),
                       itemBuilder: (context, index) {
+                        final doc = filteredPrograms[index];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final String docId = doc.id; // Firestore ID
+
                         return _ProgramCard(
-                          program: filteredPrograms[index],
-                          onDelete: () => _deleteProgram(filteredPrograms[index]['id']),
-                          onStatusChange: () => _markAsCompleted(filteredPrograms[index]['id']),
-                          onEdit: () => _showProgramSheet(existingData: filteredPrograms[index]),
-                          t: t, // Pass translation helper
+                          program: data,
+                          onDelete: () => _deleteProgram(docId),
+                          onStatusChange: () => _markAsCompleted(docId),
+                          onEdit: () => _showProgramSheet(existingData: data, docId: docId),
+                          t: t,
                         );
                       },
-                    ),
+                    );
+                  },
+                ),
               ),
             ],
           ),
         );
-      }
+      },
     );
   }
 }
@@ -321,11 +338,13 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
 class _CreateProgramSheet extends StatefulWidget {
   final Function(Map<String, dynamic>) onSubmit;
   final Map<String, dynamic>? existingData;
-  final Function(String) t; // Add translation function
+  final String? docId; // Added to distinguish edit vs create
+  final Function(String) t;
 
   const _CreateProgramSheet({
-    required this.onSubmit, 
+    required this.onSubmit,
     this.existingData,
+    this.docId,
     required this.t,
   });
 
@@ -339,29 +358,25 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   late TextEditingController _timeController;
   late TextEditingController _descController;
   String _selectedStatus = 'Upcoming';
-  
+
   @override
   void initState() {
     super.initState();
     final data = widget.existingData;
     final now = DateTime.now();
 
-    // IF NEW: Default to "Now". IF EDIT: Use existing data.
     _titleController = TextEditingController(text: data?['title'] ?? '');
-    
     _dateController = TextEditingController(
-      text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now)
-    );
-    
+        text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now));
     _timeController = TextEditingController(
-      text: data?['time'] ?? DateFormat('hh:mm a').format(now)
-    );
-    
+        text: data?['time'] ?? DateFormat('hh:mm a').format(now));
     _descController = TextEditingController(text: data?['description'] ?? '');
-    if(data != null) _selectedStatus = data['status'];
+    if (data != null) _selectedStatus = data['status'];
   }
 
-  // DATE PICKER
+  // ... (Your existing _pickDate and _pickTime methods remain exactly the same) ...
+  // Paste your _pickDate and _pickTime here
+
   Future<void> _pickDate() async {
     DateTime? pickedDate = await showDatePicker(
       context: context,
@@ -386,7 +401,6 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     }
   }
 
-  // TIME PICKER
   Future<void> _pickTime() async {
     TimeOfDay? pickedTime = await showTimePicker(
       context: context,
@@ -394,7 +408,7 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-             colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white, onSurface: kDarkBlue),
+            colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white, onSurface: kDarkBlue),
           ),
           child: child!,
         );
@@ -402,7 +416,6 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     );
 
     if (pickedTime != null) {
-      // Format TimeOfDay to String (e.g., 10:00 AM)
       final now = DateTime.now();
       final dt = DateTime(now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
       setState(() {
@@ -414,10 +427,11 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   void _submit() {
     if (_titleController.text.isEmpty) return;
 
+    // Notice we do NOT generate an 'id' here anymore. 
+    // Firestore generates the ID for new items.
     final newProgram = {
-      "id": widget.existingData?['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
       "title": _titleController.text,
-      "type": "Event", 
+      "type": "Event",
       "status": _selectedStatus,
       "date": _dateController.text,
       "time": _timeController.text,
@@ -429,6 +443,9 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     Navigator.pop(context);
   }
 
+  // ... (Your existing _buildStatusButton, _buildTextField, and build methods) ...
+  // These parts of your code remain exactly the same, they just use the new _submit logic.
+  
   Widget _buildStatusButton(String status) {
     bool isSelected = _selectedStatus == status;
     return Expanded(
@@ -494,7 +511,7 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.t; // Helper alias
+    final t = widget.t;
     
     return Container(
       padding: EdgeInsets.only(
@@ -548,8 +565,8 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
                     hint: '09:00 AM', 
                     icon: Icons.access_time_rounded,
                     controller: _timeController,
-                    readOnly: true, // Key: Keyboard won't open
-                    onTap: _pickTime, // Opens Clock
+                    readOnly: true, 
+                    onTap: _pickTime, 
                   )
                 ),
               ],
