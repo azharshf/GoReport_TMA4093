@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'dart:convert';
 import 'admin_internal_memo_screen.dart';
 import 'package:go_report/services/ai_caption_service.dart';
 import 'package:path_provider/path_provider.dart';
@@ -80,18 +81,22 @@ class AppTextStyles {
   static TextStyle sectionTitle = GoogleFonts.poppins(
     color: AppColors.textDark,
     fontSize: 18,
+    fontWeight: FontWeight.w500,
   );
   static TextStyle inputText = GoogleFonts.poppins(
     color: AppColors.textDark,
     fontSize: 16,
+    fontWeight: FontWeight.w500,
   );
   static TextStyle hintText = GoogleFonts.poppins(
     color: AppColors.textMuted,
     fontSize: 16,
+    fontWeight: FontWeight.w500,
   );
   static TextStyle buttonText = GoogleFonts.poppins(
     color: AppColors.primary,
     fontSize: 14,
+    fontWeight: FontWeight.w500,
   );
 }
 
@@ -296,6 +301,7 @@ class NumberBadge extends StatelessWidget {
           style: GoogleFonts.poppins(
             color: filled ? AppColors.primary : AppColors.textDark,
             fontSize: 12,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
@@ -393,6 +399,7 @@ class CustomAppBar extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       color: AppColors.textGray,
                       fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -425,7 +432,9 @@ class Activity {
 
 // ============ MAIN FORM ============
 class CreateReport extends StatefulWidget {
-  const CreateReport({super.key});
+  final Map<String, dynamic>? existingReportData;
+
+  const CreateReport({super.key, this.existingReportData});
   @override
   CreateReportState createState() => CreateReportState();
 }
@@ -449,15 +458,92 @@ class CreateReportState extends State<CreateReport> {
   @override
   void initState() {
     super.initState();
-    _objectiveControllers = [TextEditingController(text: objectives[0])];
-    _activityNameControllers = [
-      TextEditingController(text: activities[0].name),
-    ];
-    _activityDescriptionControllers = [
-      TextEditingController(text: activities[0].description),
-    ];
+
+    // Load existing report data if provided
+    if (widget.existingReportData != null) {
+      _loadExistingReportData(widget.existingReportData!);
+    } else {
+      _objectiveControllers = [TextEditingController(text: objectives[0])];
+      _activityNameControllers = [
+        TextEditingController(text: activities[0].name),
+      ];
+      _activityDescriptionControllers = [
+        TextEditingController(text: activities[0].description),
+      ];
+    }
+
     _projectTitleController.addListener(_onFieldChanged);
     _summaryController.addListener(_onFieldChanged);
+  }
+
+  void _loadExistingReportData(Map<String, dynamic> data) {
+    // Set report ID for updating
+    _currentReportId = data['id'];
+
+    // Load basic fields
+    _projectTitleController.text = data['reportTitle'] ?? '';
+    selectedCategory = data['category'];
+    _summaryController.text = data['summary'] ?? '';
+
+    // Load objectives
+    if (data['objectives'] != null && data['objectives'] is List) {
+      objectives = List<String>.from(data['objectives']);
+      if (objectives.isEmpty) objectives = [''];
+      _objectiveControllers = objectives
+          .map((obj) => TextEditingController(text: obj))
+          .toList();
+    } else {
+      objectives = [''];
+      _objectiveControllers = [TextEditingController(text: '')];
+    }
+
+    // Load activities
+    if (data['activities'] != null && data['activities'] is List) {
+      activities = (data['activities'] as List).map((act) {
+        DateTime? date;
+        if (act['date'] != null) {
+          try {
+            date = DateTime.parse(act['date']);
+          } catch (e) {
+            date = null;
+          }
+        }
+        return Activity(
+          name: act['name'] ?? '',
+          description: act['description'] ?? '',
+          date: date,
+        );
+      }).toList();
+      if (activities.isEmpty) activities = [Activity()];
+      _activityNameControllers = activities
+          .map((act) => TextEditingController(text: act.name))
+          .toList();
+      _activityDescriptionControllers = activities
+          .map((act) => TextEditingController(text: act.description))
+          .toList();
+    } else {
+      activities = [Activity()];
+      _activityNameControllers = [TextEditingController(text: '')];
+      _activityDescriptionControllers = [TextEditingController(text: '')];
+    }
+
+    // Load images with captions
+    if (data['images'] != null && data['images'] is List) {
+      final imagesList = data['images'] as List;
+      for (int i = 0; i < imagesList.length; i++) {
+        final imageData = imagesList[i];
+        if (imageData['caption'] != null) {
+          imageCaptions[i] = imageData['caption'];
+          _captionControllers.add(
+            TextEditingController(text: imageData['caption']),
+          );
+        } else {
+          _captionControllers.add(TextEditingController());
+        }
+        // Note: We can't reload the actual image files from base64 into XFile easily
+        // The images will need to be re-uploaded if user wants to edit them
+      }
+    }
   }
 
   void _onFieldChanged() {
@@ -1008,12 +1094,12 @@ class CreateReportState extends State<CreateReport> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: "Project Title",
+          title: "Report Title",
           iconUrl:
               "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/YZcEuTrTTz/ikkdnpeq_expires_30_days.png",
         ),
         FormTextField(
-          hintText: "Enter project title...",
+          hintText: "Enter report title...",
           controller: _projectTitleController,
         ),
       ],
@@ -1252,6 +1338,7 @@ class CreateReportState extends State<CreateReport> {
                               ? AppColors.textDark
                               : AppColors.textMuted,
                           fontSize: 16,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const Icon(
@@ -1386,6 +1473,7 @@ class CreateReportState extends State<CreateReport> {
                             color: AppColors.textMuted,
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -1411,25 +1499,46 @@ class CreateReportState extends State<CreateReport> {
           .where((obj) => obj.isNotEmpty)
           .toList();
 
+      // Prepare images with captions
+      final imagesData = <Map<String, dynamic>>[];
+      for (int i = 0; i < uploadedImages.length; i++) {
+        try {
+          final imageFile = uploadedImages[i];
+          final bytes = await imageFile.readAsBytes();
+          final base64Image = base64Encode(bytes);
+          final caption = imageCaptions[i] ?? '';
+
+          imagesData.add({
+            'imageData': base64Image,
+            'caption': caption,
+            'fileName': imageFile.name,
+          });
+        } catch (e) {
+          print('Error processing image $i: $e');
+        }
+      }
+
       if (_currentReportId == null) {
         final reportId = await FirebaseService.saveReport(
-          projectTitle: _projectTitleController.text,
+          reportTitle: _projectTitleController.text,
           category: selectedCategory,
           summary: _summaryController.text,
           objectives: validObjectives,
           activities: activitiesData,
           status: status,
+          images: imagesData,
         );
         setState(() => _currentReportId = reportId);
       } else {
         await FirebaseService.updateReport(
           reportId: _currentReportId!,
-          projectTitle: _projectTitleController.text,
+          reportTitle: _projectTitleController.text,
           category: selectedCategory,
           summary: _summaryController.text,
           objectives: validObjectives,
           activities: activitiesData,
           status: status,
+          images: imagesData,
         );
       }
 
