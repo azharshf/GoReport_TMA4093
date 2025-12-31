@@ -54,6 +54,7 @@ class DefaultFirebaseOptions {
     projectId: 'goreport-efa13',
     authDomain: 'goreport-efa13.firebaseapp.com',
     storageBucket: 'goreport-efa13.firebasestorage.app',
+    databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -61,7 +62,7 @@ class DefaultFirebaseOptions {
     appId: '1:691286267360:android:151c822891a11630368785',
     messagingSenderId: '691286267360',
     projectId: 'goreport-efa13',
-    storageBucket: 'goreport-efa13.firebasestorage.app',
+    storageBucket: 'goreport-efa13.firebasestorage.app', databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -70,7 +71,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '691286267360',
     projectId: 'goreport-efa13',
     storageBucket: 'goreport-efa13.firebasestorage.app',
-    iosBundleId: 'com.example.goReport',
+    iosBundleId: 'com.example.goReport', databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
   );
 
 }

@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_report/services/memo_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class InternalMemoPopup extends StatefulWidget {
-  const InternalMemoPopup({super.key});
+  final String reportId;
+
+  const InternalMemoPopup({
+    super.key,
+    required this.reportId,
+  });
 
   @override
   State<InternalMemoPopup> createState() => _InternalMemoPopupState();
@@ -9,11 +17,87 @@ class InternalMemoPopup extends StatefulWidget {
 
 class _InternalMemoPopupState extends State<InternalMemoPopup> {
   final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  bool _isSending = false;
+
+  // State variables
+  String _adminName = 'Admin';
+  final String _adminRole = 'Administrator'; // Fixed as 'Administrator'
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAdminData();
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  // Fetch admin name from Firestore
+  Future<void> _fetchAdminData() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user != null) {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (userDoc.exists) {
+          final data = userDoc.data();
+          setState(() {
+            _adminName = data?['fullName'] ??
+                data?['name'] ??
+                'Admin';
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading admin data: $e');
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    final text = _messageController.text.trim();
+    if (text.isEmpty || _isSending) return;
+
+    setState(() => _isSending = true);
+
+    try {
+      await MemoService.sendMemo(
+        reportId: widget.reportId,
+        userName: _adminName,
+        userRole: _adminRole, // Always 'Administrator'
+        message: text,
+      );
+      _messageController.clear();
+
+      // Scroll to bottom after sending
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            _scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to send message: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+    }
   }
 
   @override
@@ -22,9 +106,11 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       child: InternalMemoPopupContent(
+        reportId: widget.reportId,
         headerBuilder: (ctx) => _buildHeader(),
         conversationBuilder: (ctx) => _buildConversationArea(),
         messageInputBuilder: (ctx) => _buildMessageInput(),
+        scrollController: _scrollController,
       ),
     );
   }
@@ -35,10 +121,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF9AFF00),
-            Color(0xFF9AFF00),
-          ],
+          colors: [Color(0xFF9AFF00), Color(0xFF9AFF00)],
         ),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
@@ -80,11 +163,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Team collaboration space',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+                  'Admin: $_adminName • $_adminRole',
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -97,11 +177,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
               width: 32,
               height: 32,
               alignment: Alignment.center,
-              child: Icon(
-                Icons.close,
-                color: Colors.grey[700],
-                size: 24,
-              ),
+              child: Icon(Icons.close, color: Colors.grey[700], size: 24),
             ),
           ),
         ],
@@ -110,30 +186,73 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
   }
 
   Widget _buildConversationArea() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(20),
-      child: ListView(
-        children: [
-          _buildMessage(
-            iconColor: const Color(0xFFFF4F4F),
-            icon: Icons.shield_outlined,
-            userName: 'Admin',
-            userRole: 'Administrator',
-            timestamp: '10:30 AM',
-            message: 'Please review the objectives section',
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: MemoService.getMemosStream(widget.reportId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(child: Text('Error loading memos: ${snapshot.error}'));
+        }
+
+        final memos = snapshot.data ?? [];
+
+        if (memos.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.chat_bubble_outline,
+                  size: 64,
+                  color: Colors.grey[300],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No messages yet',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Start the conversation!',
+                  style: TextStyle(fontSize: 14, color: Colors.grey[400]),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Container(
+          color: Colors.white,
+          padding: const EdgeInsets.all(20),
+          child: ListView.builder(
+            controller: _scrollController,
+            itemCount: memos.length,
+            itemBuilder: (context, index) {
+              final memo = memos[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: _buildMessage(
+                  iconColor: index % 2 == 0
+                      ? const Color(0xFFFF4F4F)
+                      : const Color(0xFF4F9DFF),
+                  icon: index % 2 == 0
+                      ? Icons.shield_outlined
+                      : Icons.groups_outlined,
+                  userName: memo['userName'] ?? 'Unknown',
+                  userRole: memo['userRole'] ?? 'Administrator', // Default to 'Administrator'
+                  timestamp: MemoService.formatTimestamp(
+                    memo['timestamp'] ?? 0,
+                  ),
+                  message: memo['message'] ?? '',
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 20),
-          _buildMessage(
-            iconColor: const Color(0xFF4F9DFF),
-            icon: Icons.groups_outlined,
-            userName: 'Manager',
-            userRole: 'Project Manager',
-            timestamp: '11:15 AM',
-            message: 'Looks good, approved!',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -152,15 +271,8 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(
-            color: iconColor,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 20,
-          ),
+          decoration: BoxDecoration(color: iconColor, shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: 20),
         ),
 
         const SizedBox(width: 12),
@@ -200,10 +312,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
                   ),
                   Text(
                     timestamp,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[500],
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                   ),
                 ],
               ),
@@ -212,15 +321,14 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
 
               // Message Bubble
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF5F5F5),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.grey[200]!,
-                    width: 1,
-                  ),
+                  border: Border.all(color: Colors.grey[200]!, width: 1),
                 ),
                 child: Text(
                   message,
@@ -241,12 +349,7 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Colors.grey[200]!,
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: Colors.grey[200]!, width: 1)),
       ),
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -263,18 +366,12 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
                 controller: _messageController,
                 decoration: InputDecoration(
                   hintText: 'Type a message...',
-                  hintStyle: TextStyle(
-                    color: Colors.grey[500],
-                    fontSize: 14,
-                  ),
+                  hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF1D2838),
-                ),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF1D2838)),
               ),
             ),
           ),
@@ -283,25 +380,24 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
 
           // Send Button
           GestureDetector(
-            onTap: () {
-              // Handle send message
-              if (_messageController.text.isNotEmpty) {
-                // Add message logic here
-                _messageController.clear();
-              }
-            },
+            onTap: _isSending ? null : _sendMessage,
             child: Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(
-                color: Color(0xFF6BFF4F),
+              decoration: BoxDecoration(
+                color: _isSending ? Colors.grey : const Color(0xFF6BFF4F),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.send,
-                color: Colors.white,
-                size: 20,
-              ),
+              child: _isSending
+                  ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+                  : const Icon(Icons.send, color: Colors.white, size: 20),
             ),
           ),
         ],
@@ -312,15 +408,19 @@ class _InternalMemoPopupState extends State<InternalMemoPopup> {
 
 /// Extracted popup body so it can be reused inside a dialog or a bottom sheet.
 class InternalMemoPopupContent extends StatelessWidget {
+  final String reportId;
   final WidgetBuilder? headerBuilder;
   final WidgetBuilder? conversationBuilder;
   final WidgetBuilder? messageInputBuilder;
+  final ScrollController? scrollController;
 
   const InternalMemoPopupContent({
     super.key,
+    required this.reportId,
     this.headerBuilder,
     this.conversationBuilder,
     this.messageInputBuilder,
+    this.scrollController,
   });
 
   @override
@@ -358,33 +458,45 @@ class InternalMemoPopupContent extends StatelessWidget {
 }
 
 // Helper function to show the popup
-void showInternalMemoPopup(BuildContext context) {
+void showInternalMemoPopup(
+    BuildContext context, {
+      required String reportId,
+    }) {
   showDialog(
     context: context,
     barrierColor: Colors.black54,
     builder: (BuildContext context) {
-      return const InternalMemoPopup();
+      return InternalMemoPopup(
+        reportId: reportId,
+      );
     },
   );
 }
 
 /// Shows the internal memo UI as a bottom sheet occupying half the screen height.
-void showInternalMemoBottomSheet(BuildContext context) {
+void showInternalMemoBottomSheet(
+    BuildContext context, {
+      required String reportId,
+    }) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (BuildContext ctx) {
-      return const InternalMemoBottomSheet();
+      return InternalMemoBottomSheet(
+        reportId: reportId,
+      );
     },
   );
 }
 
-// Helper placeholder to reuse private widget-building methods
-// We can't directly instantiate _InternalMemoPopupState, so provide a lightweight
-// class with the same building methods used above by forwarding to new implementations.
 class InternalMemoBottomSheet extends StatefulWidget {
-  const InternalMemoBottomSheet({super.key});
+  final String reportId;
+
+  const InternalMemoBottomSheet({
+    super.key,
+    required this.reportId,
+  });
 
   @override
   State<InternalMemoBottomSheet> createState() =>
@@ -393,39 +505,87 @@ class InternalMemoBottomSheet extends StatefulWidget {
 
 class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
   final TextEditingController _messageController = TextEditingController();
-  final List<Map<String, String>> _messages = [
-    {
-      'userName': 'Admin',
-      'userRole': 'Administrator',
-      'timestamp': '10:30 AM',
-      'message': 'Please review the objectives section',
-    },
-    {
-      'userName': 'Manager',
-      'userRole': 'Project Manager',
-      'timestamp': '11:15 AM',
-      'message': 'Looks good, approved!',
-    },
-  ];
+  final ScrollController _scrollController = ScrollController();
+  bool _isSending = false;
+
+  // State variables
+  String _adminName = 'Admin';
+  final String _adminRole = 'Administrator'; // Fixed as 'Administrator'
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAdminData();
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  void _sendMessage() {
+  // Fetch admin name from Firestore
+  Future<void> _fetchAdminData() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user != null) {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (userDoc.exists) {
+          final data = userDoc.data();
+          setState(() {
+            _adminName = data?['fullName'] ??
+                data?['name'] ??
+                'Admin';
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading admin data: $e');
+    }
+  }
+
+  Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _messages.add({
-        'userName': 'You',
-        'userRole': 'Member',
-        'timestamp': TimeOfDay.now().format(context),
-        'message': text,
-      });
+    if (text.isEmpty || _isSending) return;
+
+    setState(() => _isSending = true);
+
+    try {
+      await MemoService.sendMemo(
+        reportId: widget.reportId,
+        userName: _adminName,
+        userRole: _adminRole, // Always 'Administrator'
+        message: text,
+      );
       _messageController.clear();
-    });
+
+      // Scroll to bottom after sending
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            _scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to send message: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+    }
   }
 
   @override
@@ -453,10 +613,7 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFE8F5E9),
-                        Color(0xFFFFFFFF),
-                      ],
+                      colors: [Color(0xFFE8F5E9), Color(0xFFFFFFFF)],
                     ),
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(16),
@@ -473,34 +630,48 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                           color: Color(0xFF6BFF4F),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.chat_bubble_outline,
-                            color: Colors.white, size: 24),
+                        child: const Icon(
+                          Icons.chat_bubble_outline,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Internal Memo',
-                                style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1D2838))),
+                            const Text(
+                              'Internal Memo',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1D2838),
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('Team collaboration space',
-                                style: TextStyle(
-                                    fontSize: 14, color: Colors.grey[600])),
+                            Text(
+                              'Admin: $_adminName • $_adminRole',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[600],
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       GestureDetector(
                         onTap: () => Navigator.of(context).pop(),
                         child: Container(
-                            width: 32,
-                            height: 32,
-                            alignment: Alignment.center,
-                            child: Icon(Icons.close,
-                                color: Colors.grey[700], size: 24)),
+                          width: 32,
+                          height: 32,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.close,
+                            color: Colors.grey[700],
+                            size: 24,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -508,31 +679,81 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
 
                 // Conversation list
                 Expanded(
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(20),
-                    child: ListView.builder(
-                      controller: scrollController,
-                      itemCount: _messages.length,
-                      itemBuilder: (context, index) {
-                        final m = _messages[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: _buildMessage(
-                            iconColor: index % 2 == 0
-                                ? const Color(0xFFFF4F4F)
-                                : const Color(0xFF4F9DFF),
-                            icon: index % 2 == 0
-                                ? Icons.shield_outlined
-                                : Icons.groups_outlined,
-                            userName: m['userName'] ?? '',
-                            userRole: m['userRole'] ?? '',
-                            timestamp: m['timestamp'] ?? '',
-                            message: m['message'] ?? '',
+                  child: StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: MemoService.getMemosStream(widget.reportId),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Text('Error loading memos: ${snapshot.error}'),
+                        );
+                      }
+
+                      final memos = snapshot.data ?? [];
+
+                      if (memos.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_outline,
+                                size: 64,
+                                color: Colors.grey[300],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No messages yet',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Start the conversation!',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[400],
+                                ),
+                              ),
+                            ],
                           ),
                         );
-                      },
-                    ),
+                      }
+
+                      return Container(
+                        color: Colors.white,
+                        padding: const EdgeInsets.all(20),
+                        child: ListView.builder(
+                          controller: scrollController,
+                          itemCount: memos.length,
+                          itemBuilder: (context, index) {
+                            final memo = memos[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: _buildMessage(
+                                iconColor: index % 2 == 0
+                                    ? const Color(0xFFFF4F4F)
+                                    : const Color(0xFF4F9DFF),
+                                icon: index % 2 == 0
+                                    ? Icons.shield_outlined
+                                    : Icons.groups_outlined,
+                                userName: memo['userName'] ?? 'Unknown',
+                                userRole: memo['userRole'] ?? 'Administrator', // Default to 'Administrator'
+                                timestamp: MemoService.formatTimestamp(
+                                  memo['timestamp'] ?? 0,
+                                ),
+                                message: memo['message'] ?? '',
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ),
 
@@ -541,7 +762,8 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     border: Border(
-                        top: BorderSide(color: Colors.grey[200]!, width: 1)),
+                      top: BorderSide(color: Colors.grey[200]!, width: 1),
+                    ),
                   ),
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -549,36 +771,61 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                       Expanded(
                         child: Container(
                           decoration: BoxDecoration(
-                              color: const Color(0xFFEEEEEE),
-                              borderRadius: BorderRadius.circular(24)),
+                            color: const Color(0xFFEEEEEE),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           child: TextField(
                             controller: _messageController,
                             decoration: InputDecoration(
                               hintText: 'Type a message...',
                               hintStyle: TextStyle(
-                                  color: Colors.grey[500], fontSize: 14),
+                                color: Colors.grey[500],
+                                fontSize: 14,
+                              ),
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
                             ),
                             style: const TextStyle(
-                                fontSize: 14, color: Color(0xFF1D2838)),
+                              fontSize: 14,
+                              color: Color(0xFF1D2838),
+                            ),
                             onSubmitted: (_) => _sendMessage(),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       GestureDetector(
-                        onTap: _sendMessage,
+                        onTap: _isSending ? null : _sendMessage,
                         child: Container(
                           width: 48,
                           height: 48,
-                          decoration: const BoxDecoration(
-                              color: Color(0xFF6BFF4F), shape: BoxShape.circle),
-                          child: const Icon(Icons.send,
-                              color: Colors.white, size: 20),
+                          decoration: BoxDecoration(
+                            color: _isSending
+                                ? Colors.grey
+                                : const Color(0xFF6BFF4F),
+                            shape: BoxShape.circle,
+                          ),
+                          child: _isSending
+                              ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                              : const Icon(
+                            Icons.send,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ],
@@ -623,32 +870,48 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(userName,
-                            style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1D2838))),
-                        Text(userRole,
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey[600])),
+                        Text(
+                          userName,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1D2838),
+                          ),
+                        ),
+                        Text(
+                          userRole,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Text(timestamp,
-                      style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                  Text(
+                    timestamp,
+                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F5),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey[200]!, width: 1)),
-                child: Text(message,
-                    style: const TextStyle(
-                        fontSize: 14, color: Color(0xFF1D2838))),
+                  color: const Color(0xFFF5F5F5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey[200]!, width: 1),
+                ),
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF1D2838),
+                  ),
+                ),
               ),
             ],
           ),

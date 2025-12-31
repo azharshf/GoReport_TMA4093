@@ -133,9 +133,18 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   // --- LOGIC: LOAD PROFILE DATA ---
   Future<void> _loadProfileData() async {
     final prefs = await SharedPreferences.getInstance();
+<<<<<<< HEAD
     String? imagePath = prefs.getString('userImagePath');
     if (imagePath != null && File(imagePath).existsSync()) {
       setState(() {
+=======
+    setState(() {
+      _name = prefs.getString('userName') ?? 'raynold Anak Kabai';
+      _email = prefs.getString('userEmail') ?? '100853@siswa.unimas.my';
+      
+      String? imagePath = prefs.getString('userImagePath');
+      if (imagePath != null && File(imagePath).existsSync()) {
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
         _profileImage = File(imagePath);
       });
     }

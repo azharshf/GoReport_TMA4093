@@ -1044,8 +1044,22 @@ class CreateReportState extends State<CreateReport> {
                                 ),
                               );
                             },
-                            onRightIconPressed: () =>
-                                showInternalMemoBottomSheet(context),
+                            onRightIconPressed: () {
+                              if (_currentReportId != null) {
+                                showInternalMemoBottomSheet(
+                                  context,
+                                  reportId: _currentReportId!,
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please save the report first before adding memos',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                           ),
                           const SizedBox(height: 15),
                           Padding(

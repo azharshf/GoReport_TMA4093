@@ -1,25 +1,31 @@
 import 'dart:io'; 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+<<<<<<< HEAD
 import 'package:image_picker/image_picker.dart'; 
 import 'package:firebase_auth/firebase_auth.dart'; // Auth
 import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore Database
 import 'package:shared_preferences/shared_preferences.dart'; // Local storage
 import 'package:path_provider/path_provider.dart'; // Required for permanent file storage
 import 'package:path/path.dart' as path; // Required for file path manipulation
+=======
+import 'package:image_picker/image_picker.dart'; // Required for Image Picker
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
 
 // --- AUTH & SCREENS IMPORTS ---
-import '../auth/login_screen.dart'; 
-import '../../help_center/help_center_screen.dart'; 
+import '../auth/login_screen.dart';
+import '../../help_center/help_center_screen.dart';
 import '../../data_security_screen.dart';
-import '../common/change_language_screen.dart'; 
-import '../../services/language_service.dart'; 
+import '../common/change_language_screen.dart';
+import '../../services/language_service.dart';
 
 // --- UNIFIED COLORS ---
-const Color primaryGreen = Color(0xFF67E83D); 
+const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 const Color kRedLogout = Color(0xFFFF5252);
-const Color kLightBg = Color(0xFFF8F9FD); 
+const Color kLightBg = Color(0xFFF8F9FD);
 const Color kWhite = Colors.white;
 
 class ProfileScreen extends StatefulWidget {
@@ -31,10 +37,17 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   // --- STATE VARIABLES ---
+<<<<<<< HEAD
   String _userName = "Loading..."; 
   String _userEmail = "Loading...";
   String _userPhone = "Loading...";
+=======
+  String _userName = "Loading...";
+  String _userEmail = "Loading...";
+  String _userPhone = "+60 12-345 6789";
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
   bool _notificationsEnabled = true;
+  bool _isLoading = true;
 
   // --- IMAGE PICKER STATE ---
   File? _imageFile;
@@ -44,6 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+<<<<<<< HEAD
     _loadProfileData(); // Fetch data when screen loads
   }
 
@@ -111,6 +125,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // --- LOGIC: PICK AND SAVE IMAGE (SAME AS PUBLIC PROFILE) ---
+=======
+    _fetchAdminData();
+  }
+
+  Future<void> _fetchAdminData() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user != null) {
+        // Fetch user data from Firestore
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (userDoc.exists) {
+          final data = userDoc.data();
+          setState(() {
+            _userName = data?['fullName'] ?? data?['name'] ?? 'Admin User';
+            _userEmail = data?['email'] ?? user.email ?? 'No email';
+            _isLoading = false;
+          });
+        } else {
+          // If no document exists, use Firebase Auth email
+          setState(() {
+            _userName = user.displayName ?? 'Admin User';
+            _userEmail = user.email ?? 'No email';
+            _isLoading = false;
+          });
+        }
+      } else {
+        setState(() {
+          _userName = 'Guest';
+          _userEmail = 'Not logged in';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userName = 'Error loading data';
+        _userEmail = 'Please try again';
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load profile: $e'),
+            backgroundColor: kRedLogout,
+          ),
+        );
+      }
+    }
+  }
+
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
   Future<void> _pickImage() async {
     try {
       final XFile? pickedFile = await _picker.pickImage(source: ImageSource.gallery);
@@ -134,8 +203,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() {
           _imageFile = localImage;
         });
+<<<<<<< HEAD
 
         if (mounted) _showSnackBar('Profile photo updated!', primaryGreen);
+=======
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
       }
     } catch (e) {
       _showSnackBar("Failed to update image: $e", kRedLogout);
@@ -338,13 +410,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: Text(
               t('profile'),
               style: GoogleFonts.poppins(
-                fontSize: 18, 
-                fontWeight: FontWeight.bold, 
-                color: kDarkBlue
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: kDarkBlue
               ),
             ),
           ),
-          body: SingleChildScrollView(
+          body: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
             child: Column(
               children: [
@@ -353,7 +427,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   delay: 0,
                   child: _buildProfileHeader(),
                 ),
-                
+
                 const SizedBox(height: 30),
 
                 // 2. SETTINGS SECTION
@@ -385,19 +459,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           text: "Push Notifications",
                           subtitle: _notificationsEnabled ? "On" : "Off",
                           trailing: Switch(
-                            value: _notificationsEnabled, 
+                            value: _notificationsEnabled,
                             onChanged: (val) {
                               setState(() => _notificationsEnabled = val);
+<<<<<<< HEAD
                               _showSnackBar(val ? "Notifications Enabled" : "Notifications Disabled", kDarkBlue);
                             }, 
+=======
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(val ? "Notifications Enabled" : "Notifications Disabled"),
+                                    duration: const Duration(seconds: 1),
+                                    behavior: SnackBarBehavior.floating,
+                                    backgroundColor: kDarkBlue,
+                                  )
+                              );
+                            },
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
                             activeColor: kDarkBlue,
                             activeTrackColor: primaryGreen,
                             inactiveThumbColor: Colors.white,
                             inactiveTrackColor: Colors.grey[200],
                           ),
-                          onTap: () {}, 
+                          onTap: () {},
                         ),
-                         _buildDivider(),
+                        _buildDivider(),
                         _buildMenuItem(
                           icon: Icons.language,
                           text: t('change_lang'),
@@ -417,10 +503,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       _buildSectionHeader("Information"),
                       _buildMenuContainer([
-                         _buildMenuItem(
+                        _buildMenuItem(
                           icon: Icons.info_outline_rounded,
                           text: "About GoReport",
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AboutScreen())),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AboutScreen())),
                         ),
                         _buildDivider(),
                         _buildMenuItem(
@@ -457,14 +543,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const Icon(Icons.logout_rounded, color: kRedLogout, size: 20),
                         const SizedBox(width: 10),
                         Text(
-                          t('logout'), 
+                          t('logout'),
                           style: GoogleFonts.poppins(color: kRedLogout, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 30),
                 FadeInSlide(
                   delay: 0.4,
@@ -492,24 +578,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
-                ]
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
+                  ]
               ),
               child: CircleAvatar(
                 radius: 55,
                 backgroundColor: Colors.grey[200],
+<<<<<<< HEAD
                 backgroundImage: _imageFile != null 
+=======
+                backgroundImage: _imageFile != null
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
                     ? FileImage(_imageFile!) as ImageProvider
-                    : const NetworkImage("https://i.pravatar.cc/300"), 
+                    : const NetworkImage("https://i.pravatar.cc/300"),
               ),
             ),
             Positioned(
               bottom: 0, right: 0,
               child: GestureDetector(
+<<<<<<< HEAD
                 onTap: _pickImage, 
+=======
+                onTap: _pickImage,
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -527,20 +621,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           _userName,
           style: GoogleFonts.poppins(
-            fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue
+              fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue
           ),
         ),
         const SizedBox(height: 4),
         Text(
           _userEmail,
           style: GoogleFonts.poppins(
-            fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500
+              fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500
           ),
         ),
         Text(
           _userPhone,
           style: GoogleFonts.poppins(
-            fontSize: 14, color: Colors.grey[500], fontWeight: FontWeight.w400
+              fontSize: 14, color: Colors.grey[500], fontWeight: FontWeight.w400
           ),
         ),
       ],
@@ -555,7 +649,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Text(
           title.toUpperCase(),
           style: GoogleFonts.poppins(
-            fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[400], letterSpacing: 1.2
+              fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[400], letterSpacing: 1.2
           ),
         ),
       ),
@@ -565,11 +659,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildMenuContainer(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-        color: kWhite,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))
-        ]
+          color: kWhite,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))
+          ]
       ),
       child: Column(children: children),
     );
@@ -585,7 +679,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: trailing is Switch ? null : onTap,
+        onTap: (trailing != null && trailing is Switch) ? null : onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -594,8 +688,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F6FA),
-                  borderRadius: BorderRadius.circular(12)
+                    color: const Color(0xFFF5F6FA),
+                    borderRadius: BorderRadius.circular(12)
                 ),
                 child: Icon(icon, color: kDarkBlue, size: 22),
               ),
@@ -642,6 +736,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
+<<<<<<< HEAD
         builder: (BuildContext context, StateSetter setModalState) {
           return Container(
             padding: EdgeInsets.only(
@@ -715,14 +810,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: kDarkBlue,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+=======
+          builder: (BuildContext context, StateSetter setModalState) {
+            return Container(
+              padding: EdgeInsets.only(
+                  left: 24, right: 24, top: 24,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 24
+              ),
+              decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(30))
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 20),
+                  Text("Edit Profile", style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                  const SizedBox(height: 20),
+
+                  // Image Picker in Modal
+                  Center(
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: Colors.grey[200],
+                          backgroundImage: _imageFile != null
+                              ? FileImage(_imageFile!) as ImageProvider
+                              : const NetworkImage("https://i.pravatar.cc/300"),
+                        ),
+                        Positioned(
+                          bottom: 0, right: 0,
+                          child: GestureDetector(
+                            onTap: () async {
+                              await _pickImage();
+                              setModalState(() {});
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(color: primaryGreen, shape: BoxShape.circle),
+                              child: const Icon(Icons.edit, size: 14, color: kDarkBlue),
+                            ),
+                          ),
+                        )
+                      ],
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
                     ),
-                    child: Text("Save Changes", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
-                )
-              ],
-            ),
-          );
-        }
+                  const SizedBox(height: 20),
+
+                  _buildTextField("Full Name", nameController, Icons.person_outline),
+                  const SizedBox(height: 16),
+                  _buildTextField("Email Address", emailController, Icons.email_outlined),
+                  const SizedBox(height: 16),
+                  _buildTextField("Phone Number", phoneController, Icons.phone_outlined),
+
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 55,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _userName = nameController.text;
+                          _userEmail = emailController.text;
+                          _userPhone = phoneController.text;
+                        });
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kDarkBlue,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: Text("Save Changes", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    ),
+                  )
+                ],
+              ),
+            );
+          }
       ),
     );
   }
@@ -749,7 +917,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // --- LOGOUT DIALOG ---
-  void _showLogoutDialog(BuildContext context, Function t) {
+  void _showLogoutDialog(BuildContext context, String Function(String) t) {
     showDialog(
       context: context,
       builder: (context) => Dialog(
@@ -784,8 +952,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ==========================================
 //   NEW SCREEN: ABOUT GOREPORT
 // ==========================================
-class _AboutScreen extends StatelessWidget {
-  const _AboutScreen();
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -810,7 +978,11 @@ class _AboutScreen extends StatelessWidget {
             Container(
               width: 100, height: 100,
               decoration: BoxDecoration(color: primaryGreen.withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
+<<<<<<< HEAD
               child: const Icon(Icons.auto_graph_rounded, size: 50, color: kDarkBlue), 
+=======
+              child: const Icon(Icons.auto_graph_rounded, size: 50, color: kDarkBlue),
+>>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
             ),
             const SizedBox(height: 20),
             Text("GoReport App", style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold, color: kDarkBlue)),
@@ -842,7 +1014,7 @@ class FadeInSlide extends StatelessWidget {
     return TweenAnimationBuilder(
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutCubic, 
+      curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         double delayedValue = (value - (delay * 0.2)).clamp(0.0, 1.0);
         delayedValue = (delayedValue * (1 / (1 - (delay * 0.2)))).clamp(0.0, 1.0);
