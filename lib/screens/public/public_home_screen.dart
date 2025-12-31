@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+// --- FIREBASE IMPORTS ---
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 // --- IMPORTS ---
 import 'public_saved_reports_screen.dart';
 import 'public_profile_screen.dart';
@@ -28,12 +32,16 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   
   // Filtering State
   String _searchQuery = '';
-  String _selectedCategory = 'All'; // New: Category Filter
+  String _selectedCategory = 'All'; 
   final TextEditingController _searchController = TextEditingController();
   
   Key _listKey = UniqueKey();
 
-  // --- EXPANDED DUMMY DATA (Scalability Test) ---
+  // --- USER & GREETING STATE ---
+  String _userName = 'User'; // Default fallback
+  String _greeting = 'Hello';
+
+  // --- DUMMY DATA ---
   final List<Map<String, dynamic>> _allReports = [
     {
       "id": "1",
@@ -47,7 +55,7 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
       "description": "Complete redesign documentation including wireframes and high-fidelity prototypes.",
       "isSaved": true,
       "isExpanded": false,
-      "isFeatured": true, // New field for highlighted cards
+      "isFeatured": true,
     },
     {
       "id": "2",
@@ -155,7 +163,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
     },
   ];
 
-  // Categories for the Filter Chips
   final List<String> _categories = [
     'All',
     'Project',
@@ -166,15 +173,56 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
     'Visit'
   ];
 
-  // --- LOGIC ---
+  @override
+  void initState() {
+    super.initState();
+    _setGreeting();
+    _fetchUserData();
+  }
+
+  // --- LOGIC: TIME GREETING ---
+  void _setGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      setState(() => _greeting = 'Good Morning');
+    } else if (hour < 17) {
+      setState(() => _greeting = 'Good Afternoon');
+    } else {
+      setState(() => _greeting = 'Good Evening');
+    }
+  }
+
+  // --- LOGIC: FETCH FIREBASE NAME ---
+  Future<void> _fetchUserData() async {
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        DocumentSnapshot userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (userDoc.exists) {
+          Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
+          setState(() {
+            // Prioritize fullName, fallback to name, fallback to email name, then 'User'
+            _userName = data['fullName'] ?? 
+                        data['name'] ?? 
+                        user.displayName?.split(' ')[0] ?? 
+                        'User';
+          });
+        }
+      } catch (e) {
+        debugPrint("Error fetching user name: $e");
+      }
+    }
+  }
 
   List<Map<String, dynamic>> get _filteredReports {
     return _allReports.where((report) {
-      // 1. Check Category
       bool categoryMatches = _selectedCategory == 'All' || 
                              report['type'] == _selectedCategory;
       
-      // 2. Check Search Text
       String search = _searchQuery.toLowerCase();
       bool searchMatches = _searchQuery.isEmpty ||
           report['title'].toString().toLowerCase().contains(search) ||
@@ -206,7 +254,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   }
 
   // --- UI BUILD ---
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -221,13 +268,11 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
       case 0:
         return _buildHomeView();
       case 1:
-        // Pass filtered saved list to Saved Screen
         final savedItems = _allReports.where((r) => r['isSaved'] == true).toList();
         return PublicSavedReportsScreen(
           savedReports: savedItems, 
           onToggleSave: (id) {
             _toggleSaveReport(id);
-            // Show snackbar feedback
             ScaffoldMessenger.of(context).clearSnackBars();
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -249,12 +294,13 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   Widget _buildHomeView() {
     return RefreshIndicator(
       onRefresh: () async {
+        await _fetchUserData(); // Refresh user data as well
         await Future.delayed(const Duration(seconds: 1));
         setState(() => _listKey = UniqueKey());
       },
       color: AppColors.primaryGreen,
       child: SafeArea(
-        child: CustomScrollView( // Changed to CustomScrollView for better scrolling performance
+        child: CustomScrollView(
           key: _listKey,
           slivers: [
             // 1. Sticky Header
@@ -264,7 +310,8 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _WelcomeHeader(),
+                    // PASS DYNAMIC DATA HERE
+                    _WelcomeHeader(name: _userName, greeting: _greeting),
                     const SizedBox(height: 20),
                     _SearchBar(
                       controller: _searchController, 
@@ -279,7 +326,7 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
               ),
             ),
 
-            // 2. Horizontal Category Filter (Sticky-ish feel)
+            // 2. Horizontal Category Filter
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 50,
@@ -316,7 +363,7 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
-            // 3. Featured Section (Only show if no search/filter active)
+            // 3. Featured Section
             if (_searchQuery.isEmpty && _selectedCategory == 'All')
               SliverToBoxAdapter(
                 child: Column(
@@ -422,8 +469,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                       ),
                     ),
                   ),
-            
-            // Bottom Padding
             const SliverToBoxAdapter(child: SizedBox(height: 30)),
           ],
         ),
@@ -437,7 +482,7 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),
@@ -486,7 +531,7 @@ class _FeaturedReportCard extends StatelessWidget {
         color: AppColors.darkBlue,
         borderRadius: BorderRadius.circular(20),
         image: DecorationImage(
-          image: const NetworkImage("https://www.transparenttextures.com/patterns/cubes.png"), // Subtle pattern
+          image: const NetworkImage("https://www.transparenttextures.com/patterns/cubes.png"),
           colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.05), BlendMode.dstATop),
           fit: BoxFit.cover,
         ),
@@ -606,7 +651,6 @@ class _ReportCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Icon box based on type
                   Container(
                     width: 48,
                     height: 48,
@@ -621,7 +665,6 @@ class _ReportCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  // Content
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,7 +699,6 @@ class _ReportCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // Actions
                   Column(
                     children: [
                       InkWell(
@@ -677,7 +719,6 @@ class _ReportCard extends StatelessWidget {
             ),
           ),
           
-          // Expanded Details
           AnimatedCrossFade(
             firstChild: const SizedBox.shrink(),
             secondChild: Column(
@@ -798,8 +839,13 @@ class _StatIcon extends StatelessWidget {
   }
 }
 
+// --- UPDATED WELCOME HEADER ---
 class _WelcomeHeader extends StatelessWidget {
-  const _WelcomeHeader();
+  final String name;
+  final String greeting;
+
+  const _WelcomeHeader({required this.name, required this.greeting});
+  
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -808,7 +854,8 @@ class _WelcomeHeader extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Hello, Raynold', style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600])),
+            // Dynamic Greeting and Name
+            Text('$greeting, $name', style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600])),
             Text('Discover Reports', style: GoogleFonts.poppins(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.darkBlue)),
           ],
         ),

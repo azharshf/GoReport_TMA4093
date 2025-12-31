@@ -1,46 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:intl/intl.dart'; 
+import 'package:intl/intl.dart';
 import 'dart:async';
-
-// --- ADDED IMPORTS FOR LOCALIZATION ---
-import '../common/change_language_screen.dart'; 
-import '../../services/language_service.dart'; 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+// Localization Imports - Keep your existing imports
+import '../common/change_language_screen.dart';
+import '../../services/language_service.dart';
+
+// --- Constants ---
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 
-
-
+/// Service class to handle all Firestore Database operations for Programs.
 class ProgramFirestoreService {
-  // Reference to the 'programs' collection in Firestore
   final CollectionReference _programsCollection =
       FirebaseFirestore.instance.collection('programs');
 
-  // 1. CREATE
   Future<void> addProgram(Map<String, dynamic> data) async {
     await _programsCollection.add(data);
   }
 
-  // 2. READ (Stream)
   Stream<QuerySnapshot> getPrograms() {
-    // Orders by date so the list is always sorted
     return _programsCollection.orderBy('date', descending: false).snapshots();
   }
 
-  // 3. UPDATE
   Future<void> updateProgram(String id, Map<String, dynamic> data) async {
     await _programsCollection.doc(id).update(data);
   }
 
-  // 4. DELETE
   Future<void> deleteProgram(String id) async {
     await _programsCollection.doc(id).delete();
   }
 
-  // 5. UPDATE STATUS (Specific Helper)
   Future<void> markAsCompleted(String id) async {
     await _programsCollection.doc(id).update({
       'status': 'Completed',
@@ -49,16 +42,15 @@ class ProgramFirestoreService {
   }
 }
 
-// ---------------------------------------------------------
-// 1. MAIN SCREEN
-// ---------------------------------------------------------
+// =========================================================
+// 1. MAIN SCREEN: Program Schedule List
+// =========================================================
 class ProgramSchedule extends StatefulWidget {
-  // --- ADDED FLAG FOR TAB COMPATIBILITY ---
   final bool enableBackButton;
 
   const ProgramSchedule({
-    super.key, 
-    this.enableBackButton = true // Defaults to true (show back button)
+    super.key,
+    this.enableBackButton = true,
   });
 
   @override
@@ -66,9 +58,8 @@ class ProgramSchedule extends StatefulWidget {
 }
 
 class _ProgramScheduleState extends State<ProgramSchedule> {
-  // Instance of the service we created above
   final ProgramFirestoreService _firestoreService = ProgramFirestoreService();
-  
+
   String _activeFilter = 'All';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
@@ -87,31 +78,72 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
     super.dispose();
   }
 
-  // --- FIRESTORE LOGIC HANDLERS ---
-  
+  // --- Logic Helpers ---
+
+  void _showSnackbar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: GoogleFonts.poppins(color: Colors.white)),
+        backgroundColor: isError ? Colors.redAccent : kDarkBlue,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
   void _handleAddOrUpdate(Map<String, dynamic> programData, String? docId) async {
-    if (docId != null) {
-      // It's an update
-      await _firestoreService.updateProgram(docId, programData);
-    } else {
-      // It's a new entry
-      await _firestoreService.addProgram(programData);
+    try {
+      if (docId != null) {
+        await _firestoreService.updateProgram(docId, programData);
+        _showSnackbar("Schedule updated successfully");
+      } else {
+        await _firestoreService.addProgram(programData);
+        _showSnackbar("New schedule created");
+      }
+    } catch (e) {
+      _showSnackbar("Error saving schedule: $e", isError: true);
     }
   }
 
-  void _deleteProgram(String id) {
-    _firestoreService.deleteProgram(id);
+  void _confirmDelete(String id) {
+    showDialog(
+      context: context,
+      builder: (BuildContext ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text("Delete Schedule?", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+          content: Text("Are you sure you want to remove this program? This cannot be undone.",
+              style: GoogleFonts.poppins(fontSize: 14)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text("Cancel", style: GoogleFonts.poppins(color: Colors.grey)),
+            ),
+            TextButton(
+              onPressed: () {
+                _firestoreService.deleteProgram(id);
+                Navigator.of(ctx).pop();
+                _showSnackbar("Schedule deleted");
+              },
+              child: Text("Delete", style: GoogleFonts.poppins(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _markAsCompleted(String id) {
     _firestoreService.markAsCompleted(id);
+    _showSnackbar("Marked as completed");
   }
 
+  /// Opens the Bottom Sheet (Now with Top Nav Bar)
   void _showProgramSheet({Map<String, dynamic>? existingData, String? docId}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.transparent, // Transparent to show rounded corners
       builder: (context) {
         return ValueListenableBuilder<Language>(
           valueListenable: languageNotifier,
@@ -119,7 +151,7 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
             String t(String key) => AppLocalizations.t(key, language.languageCode);
             return _CreateProgramSheet(
               existingData: existingData,
-              docId: docId, // Pass the Firestore ID if editing
+              docId: docId,
               onSubmit: (data) => _handleAddOrUpdate(data, docId),
               t: t,
             );
@@ -129,7 +161,8 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
     );
   }
 
-  // --- UI COMPONENTS ---
+  // --- UI Builders ---
+
   Widget _buildFilterButton(String text) {
     final bool isActive = _activeFilter == text;
     return GestureDetector(
@@ -211,12 +244,11 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: primaryGreen,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 2))
-                      ]
-                    ),
+                        color: primaryGreen,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 2))
+                        ]),
                     child: const Icon(Icons.add, color: kDarkBlue, size: 24),
                   ),
                 ),
@@ -225,7 +257,6 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
           ),
           body: Column(
             children: [
-              // SEARCH BAR
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: TextField(
@@ -243,7 +274,6 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                 ),
               ),
 
-              // FILTER BUTTONS
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -257,41 +287,21 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
               ),
               const SizedBox(height: 10),
 
-              // STREAM BUILDER REPLACES LISTVIEW
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: _firestoreService.getPrograms(),
                   builder: (context, snapshot) {
-                    // 1. Handling Loading State
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return _buildShimmerLoading();
                     }
-
-                    // 2. Handling Error
                     if (snapshot.hasError) {
                       return Center(child: Text("Error loading data", style: GoogleFonts.poppins(color: Colors.red)));
                     }
 
-                    // 3. Handling Data
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                      return Center(
-                        child: Text(
-                          t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'),
-                          style: GoogleFonts.poppins(color: Colors.grey),
-                        ),
-                      );
-                    }
-
-                    final docs = snapshot.data!.docs;
-
-                    // 4. Client-side Filtering
+                    final docs = snapshot.data?.docs ?? [];
                     final filteredPrograms = docs.where((doc) {
                       final data = doc.data() as Map<String, dynamic>;
-                      
-                      // Filter by Status Tag
                       if (_activeFilter != 'All' && data['status'] != _activeFilter) return false;
-                      
-                      // Filter by Search Query
                       if (_searchQuery.isNotEmpty) {
                         final title = (data['title'] ?? '').toString().toLowerCase();
                         final desc = (data['description'] ?? '').toString().toLowerCase();
@@ -301,20 +311,32 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                     }).toList();
 
                     if (filteredPrograms.isEmpty) {
-                       return Center(child: Text("No matches found", style: GoogleFonts.poppins(color: Colors.grey)));
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.event_busy, size: 60, color: Colors.grey[300]),
+                            const SizedBox(height: 16),
+                            Text(
+                              t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'),
+                              style: GoogleFonts.poppins(color: Colors.grey[500], fontSize: 15),
+                            ),
+                          ],
+                        ),
+                      );
                     }
 
                     return ListView.builder(
                       itemCount: filteredPrograms.length,
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.only(top: 10, bottom: 40),
                       itemBuilder: (context, index) {
                         final doc = filteredPrograms[index];
                         final data = doc.data() as Map<String, dynamic>;
-                        final String docId = doc.id; // Firestore ID
+                        final String docId = doc.id;
 
                         return _ProgramCard(
                           program: data,
-                          onDelete: () => _deleteProgram(docId),
+                          onDelete: () => _confirmDelete(docId),
                           onStatusChange: () => _markAsCompleted(docId),
                           onEdit: () => _showProgramSheet(existingData: data, docId: docId),
                           t: t,
@@ -332,13 +354,13 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
   }
 }
 
-// ---------------------------------------------------------
-// 2. CREATE / EDIT MODAL SHEET
-// ---------------------------------------------------------
+// =========================================================
+// 2. CREATE / EDIT MODAL SHEET (MODERNIZED)
+// =========================================================
 class _CreateProgramSheet extends StatefulWidget {
   final Function(Map<String, dynamic>) onSubmit;
   final Map<String, dynamic>? existingData;
-  final String? docId; // Added to distinguish edit vs create
+  final String? docId;
   final Function(String) t;
 
   const _CreateProgramSheet({
@@ -357,7 +379,9 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   late TextEditingController _dateController;
   late TextEditingController _timeController;
   late TextEditingController _descController;
+  
   String _selectedStatus = 'Upcoming';
+  String _isoDateForDb = '';
 
   @override
   void initState() {
@@ -366,16 +390,26 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     final now = DateTime.now();
 
     _titleController = TextEditingController(text: data?['title'] ?? '');
-    _dateController = TextEditingController(
-        text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now));
+    
+    if (data != null && data['date'] != null) {
+      _isoDateForDb = data['date'];
+      try {
+        DateTime parsedDate = DateFormat('yyyy-MM-dd').parse(_isoDateForDb);
+        _dateController = TextEditingController(text: DateFormat('dd/MM/yyyy').format(parsedDate));
+      } catch (e) {
+        _dateController = TextEditingController(text: _isoDateForDb);
+      }
+    } else {
+      _isoDateForDb = DateFormat('yyyy-MM-dd').format(now);
+      _dateController = TextEditingController(text: DateFormat('dd/MM/yyyy').format(now));
+    }
+
     _timeController = TextEditingController(
         text: data?['time'] ?? DateFormat('hh:mm a').format(now));
     _descController = TextEditingController(text: data?['description'] ?? '');
+    
     if (data != null) _selectedStatus = data['status'];
   }
-
-  // ... (Your existing _pickDate and _pickTime methods remain exactly the same) ...
-  // Paste your _pickDate and _pickTime here
 
   Future<void> _pickDate() async {
     DateTime? pickedDate = await showDatePicker(
@@ -396,7 +430,8 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
     if (pickedDate != null) {
       setState(() {
-        _dateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
+        _isoDateForDb = DateFormat('yyyy-MM-dd').format(pickedDate);
+        _dateController.text = DateFormat('dd/MM/yyyy').format(pickedDate);
       });
     }
   }
@@ -425,15 +460,18 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   }
 
   void _submit() {
-    if (_titleController.text.isEmpty) return;
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please enter a Program Name", style: GoogleFonts.poppins()), backgroundColor: Colors.redAccent)
+      );
+      return;
+    }
 
-    // Notice we do NOT generate an 'id' here anymore. 
-    // Firestore generates the ID for new items.
     final newProgram = {
       "title": _titleController.text,
       "type": "Event",
       "status": _selectedStatus,
-      "date": _dateController.text,
+      "date": _isoDateForDb,
       "time": _timeController.text,
       "description": _descController.text,
       "isActive": _selectedStatus == 'Upcoming',
@@ -442,9 +480,6 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     widget.onSubmit(newProgram);
     Navigator.pop(context);
   }
-
-  // ... (Your existing _buildStatusButton, _buildTextField, and build methods) ...
-  // These parts of your code remain exactly the same, they just use the new _submit logic.
   
   Widget _buildStatusButton(String status) {
     bool isSelected = _selectedStatus == status;
@@ -512,80 +547,134 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
+    // Calculate height to fill up to 85% of screen or wrapping content
     
     return Container(
-      padding: EdgeInsets.only(
-        left: 24, right: 24, top: 24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
-            const SizedBox(height: 20),
-            
-            Row(
+      // Clip to ensure content doesn't bleed out of rounded corners
+      clipBehavior: Clip.hardEdge, 
+      height: MediaQuery.of(context).size.height * 0.85, // Use 85% of screen height for a "Page" feel
+      child: Column(
+        children: [
+          
+          // --- NEW: TOP NAV BAR ---
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 2))
+              ]
+            ),
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                // Cancel Button
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  child: Text(
+                    "Cancel",
+                    style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600]),
+                  ),
+                ),
+                
+                // Title
                 Text(
                   widget.existingData != null 
-                    ? (t('edit_schedule') == 'edit_schedule' ? 'Edit Schedule' : t('edit_schedule')) 
-                    : (t('new_schedule') == 'new_schedule' ? 'New Schedule' : t('new_schedule')), 
-                  style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)
+                    ? (t('edit_schedule') == 'edit_schedule' ? 'Edit Details' : t('edit_schedule')) 
+                    : (t('new_schedule') == 'new_schedule' ? 'New Schedule' : t('new_schedule')),
+                  style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: kDarkBlue),
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
-              ],
-            ),
-            const SizedBox(height: 20),
 
-            _buildTextField(label: t('title'), hint: 'Meeting Name', controller: _titleController),
-            
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTextField(
-                    label: t('date'), 
-                    hint: 'Select Date', 
-                    icon: Icons.calendar_today_rounded, 
-                    controller: _dateController,
-                    readOnly: true, 
-                    onTap: _pickDate, 
-                  )
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildTextField(
-                    label: t('time'), 
-                    hint: '09:00 AM', 
-                    icon: Icons.access_time_rounded,
-                    controller: _timeController,
-                    readOnly: true, 
-                    onTap: _pickTime, 
-                  )
+                // Save Button (Top Right Action)
+                TextButton(
+                  onPressed: _submit,
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  child: Text(
+                    "Save",
+                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: kDarkBlue), // Changed to kDarkBlue for better visibility or use primaryGreen
+                  ),
                 ),
               ],
             ),
-            
-            _buildTextField(label: t('description'), hint: 'Brief details...', controller: _descController, lines: 3),
+          ),
 
-            Text(t('status') == 'status' ? 'Status' : t('status'), style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _buildStatusButton('Upcoming'),
-                const SizedBox(width: 16),
-                _buildStatusButton('Completed'),
-              ],
+          // --- FORM BODY (Scrollable) ---
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTextField(
+                    label: t('title') == 'title' ? 'Program Name' : t('title'), 
+                    hint: 'e.g., Annual General Meeting', 
+                    controller: _titleController
+                  ),
+                  
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          label: t('date') == 'date' ? 'Date' : t('date'), 
+                          hint: 'dd/mm/yyyy', 
+                          icon: Icons.calendar_today_rounded, 
+                          controller: _dateController,
+                          readOnly: true, 
+                          onTap: _pickDate, 
+                        )
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _buildTextField(
+                          label: t('time') == 'time' ? 'Start Time' : t('time'), 
+                          hint: '00:00 AM', 
+                          icon: Icons.access_time_rounded,
+                          controller: _timeController,
+                          readOnly: true, 
+                          onTap: _pickTime, 
+                        )
+                      ),
+                    ],
+                  ),
+                  
+                  _buildTextField(
+                    label: t('description') == 'description' ? 'Agenda / Notes' : t('description'), 
+                    hint: 'Enter key topics or location details...', 
+                    controller: _descController, 
+                    lines: 4
+                  ),
+
+                  Text(t('status') == 'status' ? 'Current Status' : t('status'), style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _buildStatusButton('Upcoming'),
+                      const SizedBox(width: 16),
+                      _buildStatusButton('Completed'),
+                    ],
+                  ),
+                  
+                  // Optional: Extra bottom padding so the button isn't stuck to the edge of the keyboard
+                  SizedBox(height: MediaQuery.of(context).viewInsets.bottom + 40),
+                ],
+              ),
             ),
-            const SizedBox(height: 30),
+          ),
 
-            SizedBox(
+          // --- OPTIONAL: BOTTOM BUTTON (Redundant with Top Save, but nice for reachability) ---
+          Container(
+            padding: EdgeInsets.only(left: 24, right: 24, bottom: MediaQuery.of(context).padding.bottom + 16, top: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Colors.grey.shade100)),
+            ),
+            child: SizedBox(
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
@@ -597,28 +686,28 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
                 ),
                 child: Text(
                   widget.existingData != null 
-                    ? (t('update') == 'update' ? 'Update Schedule' : t('update')) 
+                    ? (t('update') == 'update' ? 'Save Changes' : t('update')) 
                     : (t('create') == 'create' ? 'Create Schedule' : t('create')),
                   style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------
-// 3. INDIVIDUAL CARD
-// ---------------------------------------------------------
+// =========================================================
+// 3. INDIVIDUAL CARD (Kept same as before)
+// =========================================================
 class _ProgramCard extends StatefulWidget {
   final Map<String, dynamic> program;
   final VoidCallback onDelete;
   final VoidCallback onStatusChange;
   final VoidCallback onEdit;
-  final Function(String) t; // Add translation helper
+  final Function(String) t;
 
   const _ProgramCard({
     required this.program,
@@ -635,14 +724,23 @@ class _ProgramCard extends StatefulWidget {
 class _ProgramCardState extends State<_ProgramCard> {
   bool _isExpanded = false;
 
+  String _formatDate(String isoDate) {
+    try {
+      DateTime date = DateFormat('yyyy-MM-dd').parse(isoDate);
+      return DateFormat('dd/MM/yyyy').format(date);
+    } catch (e) {
+      return isoDate;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final statusText = widget.program['status'];
     final isUpcoming = statusText == 'Upcoming';
-    
     final badgeColor = isUpcoming ? const Color(0xFFFFF4E5) : const Color(0xFFE8F5E9);
     final badgeText = isUpcoming ? const Color(0xFFFF9800) : const Color(0xFF4CAF50);
     final t = widget.t;
+    final String displayDate = _formatDate(widget.program['date'] ?? '');
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -693,7 +791,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${widget.program['date']} • ${widget.program['time']}',
+                            '$displayDate • ${widget.program['time']}',
                             style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
                           ),
                         ],
@@ -706,7 +804,6 @@ class _ProgramCardState extends State<_ProgramCard> {
                     ),
                   ],
                 ),
-                
                 if (_isExpanded)
                   Padding(
                     padding: const EdgeInsets.only(top: 20.0),
@@ -715,7 +812,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                       children: [
                         Divider(color: Colors.grey.shade100, thickness: 1),
                         const SizedBox(height: 10),
-                        Text(t('description') == 'description' ? "Description" : t('description'), 
+                        Text(t('description') == 'description' ? "Agenda / Notes" : t('description'), 
                           style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
                         const SizedBox(height: 5),
                         Text(
@@ -723,7 +820,6 @@ class _ProgramCardState extends State<_ProgramCard> {
                           style: GoogleFonts.poppins(fontSize: 14, color: kDarkBlue, height: 1.5),
                         ),
                         const SizedBox(height: 20),
-                        
                         Row(
                           children: [
                             if(isUpcoming)
@@ -735,12 +831,11 @@ class _ProgramCardState extends State<_ProgramCard> {
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     padding: const EdgeInsets.symmetric(vertical: 12)
                                   ),
-                                  child: Text(t('complete') == 'complete' ? "Complete" : t('complete'), 
+                                  child: Text(t('complete') == 'complete' ? "Mark Complete" : t('complete'), 
                                     style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.green[700])),
                                 ),
                               ),
                             if(isUpcoming) const SizedBox(width: 10),
-                            
                             Expanded(
                               child: ElevatedButton(
                                 onPressed: widget.onEdit,
@@ -750,12 +845,11 @@ class _ProgramCardState extends State<_ProgramCard> {
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   padding: const EdgeInsets.symmetric(vertical: 12)
                                 ),
-                                child: Text(t('edit') == 'edit' ? "Edit" : t('edit'), 
+                                child: Text(t('edit') == 'edit' ? "Edit Details" : t('edit'), 
                                   style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white)),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            
                             Container(
                               decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(10)),
                               child: IconButton(
