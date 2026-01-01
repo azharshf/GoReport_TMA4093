@@ -50,11 +50,8 @@ dependencies:
   http: ^1.1.0
   path_provider: ^2.1.5
   google_sign_in: ^7.2.0
-<<<<<<< HEAD
   timeago: ^3.7.1
-=======
   syncfusion_flutter_pdf: ^32.1.21
->>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
 
 
 dev_dependencies:
