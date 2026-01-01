@@ -39,7 +39,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   
   Key _listKey = UniqueKey();
 
-<<<<<<< HEAD
   // --- USER & GREETING STATE ---
   String _userName = 'User'; // Default fallback
   String _greeting = 'Hello';
@@ -165,7 +164,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
       "isExpanded": false,
     },
   ];
-=======
   late List<SavedReport> _allReports = [];
 
   Future<void> getReports() async {
@@ -306,7 +304,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   //     "isExpanded": false,
   //   },
   // ];
->>>>>>> 0e23750900486c7f8d409faa781532890b2baab4
 
   final List<String> _categories = [
     'All',
