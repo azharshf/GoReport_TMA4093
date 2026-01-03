@@ -8,6 +8,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:go_report/services/ai_summary_services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
+import 'dart:convert';
 
 // --- COLORS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -21,7 +23,8 @@ class PublicPreviewReportScreen extends StatefulWidget {
   const PublicPreviewReportScreen({super.key, required this.report});
 
   @override
-  _PublicPreviewReportScreenState createState() => _PublicPreviewReportScreenState();
+  _PublicPreviewReportScreenState createState() =>
+      _PublicPreviewReportScreenState();
 }
 
 class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
@@ -39,280 +42,162 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
   Future<pw.Document> _generatePdfDocument() async {
     final pdf = pw.Document();
 
-    // Title Page
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                widget.report.reportTitle ?? 'Report',
-                style: pw.TextStyle(
-                  fontSize: 28,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blue900,
-                ),
-              ),
-              pw.SizedBox(height: 8),
-              pw.Container(
-                height: 4,
-                width: 100,
-                color: PdfColors.green,
-              ),
-              pw.SizedBox(height: 30),
-              pw.Row(
-                children: [
-                  pw.Icon(const pw.IconData(0xe7fd), size: 16, color: PdfColors.grey700),
-                  pw.SizedBox(width: 8),
-                  pw.Text('Author: ${widget.report.author ?? 'Unknown'}',
-                      style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
-                ],
-              ),
-              pw.SizedBox(height: 8),
-              pw.Row(
-                children: [
-                  pw.Icon(const pw.IconData(0xe878), size: 16, color: PdfColors.grey700),
-                  pw.SizedBox(width: 8),
-                  pw.Text('Created: ${widget.report.createdAt.toString().split(' ')[0]}',
-                      style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
-                ],
-              ),
-              pw.SizedBox(height: 8),
-              pw.Row(
-                children: [
-                  pw.Icon(const pw.IconData(0xe8d2), size: 16, color: PdfColors.grey700),
-                  pw.SizedBox(width: 8),
-                  pw.Text('Category: ${widget.report.category}',
-                      style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
-                ],
-              ),
-              pw.SizedBox(height: 8),
-              pw.Row(
-                children: [
-                  pw.Icon(const pw.IconData(0xe8d3), size: 16, color: PdfColors.grey700),
-                  pw.SizedBox(width: 8),
-                  pw.Text('Status: ${widget.report.status ?? 'N/A'}',
-                      style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
-                ],
-              ),
-              pw.SizedBox(height: 40),
-              pw.Divider(),
-              pw.SizedBox(height: 20),
-              pw.Text(
-                'Executive Summary',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blue900,
-                ),
-              ),
-              pw.SizedBox(height: 12),
-              pw.Text(
-                widget.report.summary ?? 'No summary available',
-                style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey800),
-                textAlign: pw.TextAlign.justify,
-              ),
-            ],
-          );
-        },
-      ),
-    );
+        build: (pw.Context context) => [
+          // Header
+          pw.Header(
+            level: 0,
+            child: pw.Text(
+              widget.report.reportTitle ?? 'Report',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
+          ),
+          pw.SizedBox(height: 10),
 
-    // Objectives Page
-    if (widget.report.objectives.isNotEmpty) {
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (pw.Context context) {
-            return pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(
-                  'Objectives',
-                  style: pw.TextStyle(
-                    fontSize: 22,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.blue900,
-                  ),
-                ),
-                pw.SizedBox(height: 8),
-                pw.Container(
-                  height: 3,
-                  width: 80,
-                  color: PdfColors.green,
-                ),
-                pw.SizedBox(height: 20),
-                ...widget.report.objectives.asMap().entries.map((entry) {
-                  return pw.Padding(
-                    padding: const pw.EdgeInsets.only(bottom: 12),
-                    child: pw.Row(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Container(
-                          width: 24,
-                          height: 24,
-                          decoration: pw.BoxDecoration(
-                            color: PdfColors.green200,
-                            borderRadius: pw.BorderRadius.circular(12),
-                          ),
-                          child: pw.Center(
-                            child: pw.Text(
-                              '${entry.key + 1}',
-                              style: pw.TextStyle(
-                                fontSize: 10,
-                                fontWeight: pw.FontWeight.bold,
-                                color: PdfColors.blue900,
-                              ),
-                            ),
-                          ),
-                        ),
-                        pw.SizedBox(width: 12),
-                        pw.Expanded(
-                          child: pw.Text(
-                            entry.value,
-                            style: const pw.TextStyle(
-                              fontSize: 12,
-                              color: PdfColors.grey800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+          // Executive Summary
+          pw.Text(
+            "Executive Summary:",
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+          ),
+          pw.SizedBox(height: 5),
+          pw.Text(widget.report.summary ?? 'No summary provided'),
+          pw.SizedBox(height: 20),
+
+          // Objectives
+          pw.Text(
+            "Objectives:",
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+          ),
+          pw.SizedBox(height: 5),
+          if (widget.report.objectives.isNotEmpty)
+            ...widget.report.objectives.map((o) => pw.Bullet(text: o)).toList()
+          else
+            pw.Text(
+              'No objectives provided',
+              style: pw.TextStyle(fontStyle: pw.FontStyle.italic),
+            ),
+          pw.SizedBox(height: 20),
+
+          // Activities Table
+          pw.Text(
+            "Activities:",
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+          ),
+          pw.SizedBox(height: 10),
+
+          if (widget.report.activities.isNotEmpty)
+            pw.Table.fromTextArray(
+              context: context,
+              border: pw.TableBorder.all(),
+              headerStyle: pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 12,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey300,
+              ),
+              headers: ['Activity', 'Timeline', 'Description'],
+              columnWidths: {
+                0: const pw.FlexColumnWidth(1.5),
+                1: const pw.FlexColumnWidth(1),
+                2: const pw.FlexColumnWidth(3),
+              },
+              data: [
+                for (var activity in widget.report.activities)
+                  [
+                    activity['name'] ?? 'N/A',
+                    _formatDate(activity['date']),
+                    activity['description'] ?? 'No description',
+                  ],
               ],
-            );
-          },
-        ),
-      );
-    }
+              cellStyle: const pw.TextStyle(fontSize: 12),
+            )
+          else
+            pw.Text(
+              'No activities provided',
+              style: pw.TextStyle(fontStyle: pw.FontStyle.normal),
+            ),
 
-    // Activities Pages
-    if (widget.report.activities.isNotEmpty) {
-      final activitiesPerPage = 6;
-      final totalActivityPages = (widget.report.activities.length / activitiesPerPage).ceil();
+          pw.SizedBox(height: 30),
 
-      for (var pageIndex = 0; pageIndex < totalActivityPages; pageIndex++) {
-        final startIndex = pageIndex * activitiesPerPage;
-        final endIndex = (startIndex + activitiesPerPage > widget.report.activities.length)
-            ? widget.report.activities.length
-            : startIndex + activitiesPerPage;
-        final pageActivities = widget.report.activities.sublist(startIndex, endIndex);
+          // Images with Captions Section
+          if (widget.report.images.isNotEmpty) ...[
+            pw.Text(
+              "Photo & Supporting Media:",
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+            ),
+            pw.SizedBox(height: 10),
 
-        pdf.addPage(
-          pw.Page(
-            pageFormat: PdfPageFormat.a4,
-            build: (pw.Context context) {
-              return pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text(
-                    pageIndex == 0 ? 'Activities' : 'Activities (Continued)',
-                    style: pw.TextStyle(
-                      fontSize: 22,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.blue900,
-                    ),
-                  ),
-                  pw.SizedBox(height: 8),
-                  pw.Container(
-                    height: 3,
-                    width: 80,
-                    color: PdfColors.green,
-                  ),
-                  pw.SizedBox(height: 20),
-                  ...pageActivities.map((activity) {
-                    return pw.Container(
-                      margin: const pw.EdgeInsets.only(bottom: 16),
-                      padding: const pw.EdgeInsets.all(12),
-                      decoration: pw.BoxDecoration(
-                        border: pw.Border.all(color: PdfColors.grey300),
-                        borderRadius: pw.BorderRadius.circular(8),
-                      ),
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Row(
-                            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                            children: [
-                              pw.Text(
-                                activity['name'] ?? 'Activity',
-                                style: pw.TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: pw.FontWeight.bold,
-                                  color: PdfColors.blue900,
-                                ),
-                              ),
-                              pw.Text(
-                                activity['date'] ?? '',
-                                style: const pw.TextStyle(
-                                  fontSize: 10,
-                                  color: PdfColors.grey600,
-                                ),
-                              ),
-                            ],
+            // Display images with captions
+            ...widget.report.images.asMap().entries.map((entry) {
+              final index = entry.key;
+              final imageData = entry.value;
+              final imageBase64 = imageData['imageData'] as String?;
+              final caption = imageData['caption'] as String? ?? '';
+
+              if (imageBase64 == null || imageBase64.isEmpty) {
+                return pw.SizedBox.shrink();
+              }
+
+              try {
+                final imageBytes = base64Decode(imageBase64);
+                return pw.Center(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.SizedBox(height: 20),
+
+                      // Image container
+                      pw.Container(
+                        width: 300,
+                        height: 200,
+                        child: pw.Center(
+                          child: pw.Image(
+                            pw.MemoryImage(imageBytes),
+                            fit: pw.BoxFit.contain,
                           ),
-                          pw.SizedBox(height: 8),
-                          pw.Text(
-                            activity['description'] ?? 'No description available',
-                            style: const pw.TextStyle(
-                              fontSize: 11,
+                        ),
+                      ),
+
+                      pw.SizedBox(height: 8),
+
+                      // Caption
+                      if (caption.isNotEmpty)
+                        pw.Container(
+                          width: 300,
+                          child: pw.Text(
+                            caption,
+                            style: pw.TextStyle(
+                              fontSize: 10,
+                              fontStyle: pw.FontStyle.italic,
                               color: PdfColors.grey700,
                             ),
+                            textAlign: pw.TextAlign.center,
                           ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ],
-              );
-            },
-          ),
-        );
-      }
-    }
-
-    // Footer Page
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Center(
-            child: pw.Column(
-              mainAxisAlignment: pw.MainAxisAlignment.center,
-              children: [
-                pw.Divider(),
-                pw.SizedBox(height: 20),
-                pw.Text(
-                  'Generated by GoReport',
-                  style: pw.TextStyle(
-                    fontSize: 16,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.blue900,
+                        )
+                      else
+                        pw.Text(
+                          'No caption',
+                          style: pw.TextStyle(
+                            fontSize: 10,
+                            fontStyle: pw.FontStyle.italic,
+                            color: PdfColors.grey500,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                pw.SizedBox(height: 8),
-                pw.Text(
-                  'https://goreport.app',
-                  style: const pw.TextStyle(
-                    fontSize: 12,
-                    color: PdfColors.grey,
-                  ),
-                ),
-                pw.SizedBox(height: 20),
-                pw.Text(
-                  'Downloads: ${widget.report.downloads ?? 0}',
-                  style: const pw.TextStyle(
-                    fontSize: 10,
-                    color: PdfColors.grey600,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+                );
+              } catch (e) {
+                return pw.Text(
+                  'Error loading image ${index + 1}',
+                  style: pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
+                );
+              }
+            }).toList(),
+          ],
+        ],
       ),
     );
 
@@ -328,7 +213,8 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
         executiveSummary: widget.report.summary,
         objectives: widget.report.objectives,
         activities: widget.report.activities,
-        images: [], // Images not available in SavedReport, could be added later if needed
+        images:
+            [], // Images not available in SavedReport, could be added later if needed
       );
       if (mounted) {
         setState(() => _aiSummary = summary);
@@ -340,6 +226,19 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
       if (mounted) {
         setState(() => _isLoadingAISummary = false);
       }
+    }
+  }
+
+  String _formatDate(dynamic date) {
+    if (date == null) return 'Not set';
+    try {
+      if (date is String) {
+        final parsedDate = DateTime.parse(date);
+        return DateFormat('yyyy-MM-dd').format(parsedDate);
+      }
+      return 'Not set';
+    } catch (e) {
+      return 'Not set';
     }
   }
 
@@ -364,7 +263,7 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
           // Add to saved_reports subcollection
           await docRef.set({
             'savedAt': FieldValue.serverTimestamp(),
-            'reportId': widget.report.id
+            'reportId': widget.report.id,
           });
         } else {
           // Remove from saved_reports subcollection
@@ -375,7 +274,9 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(_isSaved ? 'Report saved' : 'Report removed from saved'),
+              content: Text(
+                _isSaved ? 'Report saved' : 'Report removed from saved',
+              ),
               duration: const Duration(seconds: 2),
               backgroundColor: kDarkBlue,
             ),
@@ -400,31 +301,139 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
     }
   }
 
-  void _downloadReport() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Downloading report...'),
-        duration: Duration(seconds: 2),
-        backgroundColor: primaryGreen,
-      ),
-    );
+  Future<void> _downloadReport() async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Generating PDF...'),
+          duration: Duration(seconds: 2),
+          backgroundColor: primaryGreen,
+        ),
+      );
+
+      final pdf = await _generatePdfDocument();
+      final pdfBytes = await pdf.save();
+
+      final fileName =
+          '${widget.report.reportTitle?.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_') ?? 'Report'}.pdf';
+
+      // Increment download count in Firestore BEFORE sharing
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null &&
+          widget.report.id != null &&
+          widget.report.id!.isNotEmpty) {
+        try {
+          debugPrint('=== DOWNLOAD TRACKING START ===');
+          debugPrint('Report ID: ${widget.report.id}');
+          debugPrint('User ID: ${user.uid}');
+
+          // Track user's download in their profile
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .collection('downloaded_reports')
+              .doc(widget.report.id)
+              .set({
+                'downloadedAt': FieldValue.serverTimestamp(),
+                'reportId': widget.report.id,
+                'reportTitle': widget.report.reportTitle,
+              }, SetOptions(merge: true));
+
+          debugPrint('✓ User download tracked');
+
+          // Update report's download count
+          await FirebaseFirestore.instance
+              .collection('reports')
+              .doc(widget.report.id)
+              .set({
+                'downloads': FieldValue.increment(1),
+              }, SetOptions(merge: true));
+
+          debugPrint('✓ Report download count incremented');
+          debugPrint('=== DOWNLOAD TRACKING SUCCESS ===');
+
+          // Show success notification
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Download tracked successfully!'),
+                duration: Duration(seconds: 1),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        } catch (e) {
+          debugPrint('=== DOWNLOAD TRACKING ERROR ===');
+          debugPrint('Error: $e');
+          debugPrint('Error type: ${e.runtimeType}');
+
+          // Show error notification
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Tracking error: $e'),
+                duration: const Duration(seconds: 2),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
+        }
+      } else {
+        debugPrint('=== DOWNLOAD TRACKING SKIPPED ===');
+        debugPrint('User logged in: ${user != null}');
+        debugPrint('Report ID: ${widget.report.id}');
+        debugPrint('Report ID empty: ${widget.report.id?.isEmpty ?? true}');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Cannot track: User not logged in or invalid report',
+              ),
+              duration: Duration(seconds: 2),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      }
+
+      await Printing.sharePdf(bytes: pdfBytes, filename: fileName);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('PDF generated successfully!'),
+            duration: Duration(seconds: 2),
+            backgroundColor: primaryGreen,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to generate PDF: $e'),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
-  // --- UPDATED SHARE FUNCTION WITH URL ---
   void _shareReport() async {
     try {
       final String reportId = widget.report.id ?? '0';
       final String reportTitle = widget.report.reportTitle ?? 'Report';
-      final String reportAuthor = widget.report.author ?? 'Unknown';
-      final String reportDescription = widget.report.summary ?? 'No description available';
-
-      // Mock URL generation (Replace with your actual website/deep link scheme later)
+      final String reportDescription =
+          widget.report.summary ?? 'No description available';
       final String reportUrl = 'https://goreport.app/view/$reportId';
 
-      final String shareText = '''
+      final String shareText =
+          '''
 📄 $reportTitle
 
-👤 Author: $reportAuthor
+👤 Author: ${widget.report.author ?? 'Unknown'}
 📅 Created: ${widget.report.createdAt ?? 'N/A'}
 ⬇️ Downloads: ${widget.report.downloads ?? 0}
 
@@ -436,10 +445,7 @@ $reportUrl
 Shared via GoReport
 ''';
 
-      await Share.share(
-        shareText,
-        subject: reportTitle, // Subject is used by email apps
-      );
+      await Share.share(shareText, subject: reportTitle);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -455,58 +461,7 @@ Shared via GoReport
 
   Future<void> _printReport() async {
     try {
-      final pdf = pw.Document();
-
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (pw.Context context) {
-            return pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(
-                  widget.report.reportTitle ?? 'Report',
-                  style: pw.TextStyle(
-                    fontSize: 24,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.SizedBox(height: 20),
-                pw.Text('Author: ${widget.report.author ?? 'Unknown'}'),
-                pw.Text('Created: ${widget.report.createdAt ?? 'N/A'}'),
-                pw.Text('Status: ${widget.report.status ?? 'N/A'}'),
-                pw.Text('Downloads: ${widget.report.downloads ?? 0}'),
-                pw.Text('Visibility: ${widget.report.visibility ?? 'Public'}'),
-                pw.SizedBox(height: 20),
-                pw.Divider(),
-                pw.SizedBox(height: 20),
-                pw.Text(
-                  'Description',
-                  style: pw.TextStyle(
-                    fontSize: 16,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.SizedBox(height: 10),
-                pw.Text(
-                  widget.report.summary ?? 'No description available',
-                  style: const pw.TextStyle(fontSize: 12),
-                ),
-                pw.SizedBox(height: 30),
-                pw.Divider(),
-                pw.SizedBox(height: 10),
-                pw.Text(
-                  'Generated by GoReport\nhttps://goreport.app',
-                  style: const pw.TextStyle(
-                    fontSize: 10,
-                    color: PdfColors.grey,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      );
+      final pdf = await _generatePdfDocument();
 
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => pdf.save(),
@@ -596,7 +551,6 @@ Shared via GoReport
             const SizedBox(height: 24),
             _buildDocumentPreview(),
             const SizedBox(height: 20),
-            _buildInfoBox(),
           ],
         ),
       ),
@@ -649,14 +603,10 @@ Shared via GoReport
             child: _buildMetadataItem(
               Icons.calendar_today,
               'Created',
-              widget.report.createdAt.toString() ?? 'Jan 11, 2025',
+              DateFormat('yyyy-MM-dd').format(widget.report.createdAt),
             ),
           ),
-          Container(
-            width: 1,
-            height: 40,
-            color: Colors.grey[300],
-          ),
+          Container(width: 1, height: 40, color: Colors.grey[300]),
           Expanded(
             child: _buildMetadataItem(
               Icons.person_outline,
@@ -676,10 +626,7 @@ Shared via GoReport
         const SizedBox(height: 4),
         Text(
           label,
-          style: GoogleFonts.poppins(
-            fontSize: 11,
-            color: Colors.grey[600],
-          ),
+          style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey[600]),
         ),
         const SizedBox(height: 2),
         Text(
@@ -764,7 +711,7 @@ Shared via GoReport
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Document Preview',
+              'Report Preview',
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -818,11 +765,7 @@ Shared via GoReport
         children: [
           Row(
             children: [
-              Icon(
-                Icons.smart_toy,
-                color: primaryGreen,
-                size: 20,
-              ),
+              Icon(Icons.smart_toy, color: primaryGreen, size: 20),
               const SizedBox(width: 8),
               Text(
                 'AI Summary',
@@ -867,11 +810,7 @@ Shared via GoReport
         children: [
           Row(
             children: [
-              Icon(
-                Icons.smart_toy,
-                color: primaryGreen,
-                size: 20,
-              ),
+              Icon(Icons.smart_toy, color: primaryGreen, size: 20),
               const SizedBox(width: 8),
               Text(
                 'AI Summary',
@@ -903,32 +842,6 @@ Shared via GoReport
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoBox() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.blue[50],
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, color: kBlue, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Annual Report',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: kDarkBlue,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
           ),
         ],
       ),

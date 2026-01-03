@@ -3,8 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 // --- IMPORTS ---
 // Make sure these match your project structure
-import '../../types/report.dart'; 
-import 'public_preview_report.dart'; 
+import '../../types/report.dart';
+import 'public_preview_report.dart';
 
 // --- COLORS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -18,9 +18,9 @@ class PublicSavedReportsScreen extends StatefulWidget {
   final Function(String) onToggleSave;
 
   const PublicSavedReportsScreen({
-    super.key, 
-    required this.savedReports, 
-    required this.onToggleSave
+    super.key,
+    required this.savedReports,
+    required this.onToggleSave,
   });
 
   @override
@@ -34,7 +34,7 @@ enum SortOption { newest, oldest, aToZ, zToA }
 class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   String _selectedFilter = 'All';
   String _searchQuery = '';
-  SortOption _currentSort = SortOption.newest; 
+  SortOption _currentSort = SortOption.newest;
   final TextEditingController _searchController = TextEditingController();
 
   // Dynamic filters based on available data
@@ -79,15 +79,14 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     var reports = widget.savedReports.where((report) {
       bool matchesFilter =
           _selectedFilter == 'All' || report.category == _selectedFilter;
-      bool matchesSearch = _searchQuery.isEmpty ||
-          report.reportTitle
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
-          report.author
-              .toString()
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase());
+      bool matchesSearch =
+          _searchQuery.isEmpty ||
+          report.reportTitle.toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
+          report.author.toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          );
       return matchesFilter && matchesSearch;
     }).toList();
 
@@ -98,11 +97,11 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
           // Handle potential nulls
           if (b.createdAt == null) return -1;
           if (a.createdAt == null) return 1;
-          return b.createdAt!.compareTo(a.createdAt!); 
+          return b.createdAt!.compareTo(a.createdAt!);
         case SortOption.oldest:
           if (a.createdAt == null) return -1;
           if (b.createdAt == null) return 1;
-          return a.createdAt!.compareTo(b.createdAt!); 
+          return a.createdAt!.compareTo(b.createdAt!);
         case SortOption.aToZ:
           return a.reportTitle.compareTo(b.reportTitle);
         case SortOption.zToA:
@@ -116,7 +115,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   void _handleToggleSave(String reportId) {
     // 1. Call the parent function to update the master list/database
     widget.onToggleSave(reportId);
-    
+
     // 2. Feedback
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -144,7 +143,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
       _selectedFilter = 'All';
       _searchQuery = '';
       _searchController.clear();
-      _currentSort = SortOption.newest; 
+      _currentSort = SortOption.newest;
     });
   }
 
@@ -236,8 +235,10 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                 )
               : null,
           border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -255,7 +256,7 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
             color: Colors.grey[600],
           ),
         ),
-        
+
         // SORT DROPDOWN
         PopupMenuButton<SortOption>(
           onSelected: (SortOption result) {
@@ -265,7 +266,9 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
           },
           color: Colors.white,
           elevation: 4,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -287,7 +290,11 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.keyboard_arrow_down, size: 16, color: Colors.grey[500]),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 16,
+                  color: Colors.grey[500],
+                ),
               ],
             ),
           ),
@@ -304,10 +311,14 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
 
   String _getSortLabel(SortOption option) {
     switch (option) {
-      case SortOption.newest: return 'Newest';
-      case SortOption.oldest: return 'Oldest';
-      case SortOption.aToZ: return 'A-Z';
-      case SortOption.zToA: return 'Z-A';
+      case SortOption.newest:
+        return 'Newest';
+      case SortOption.oldest:
+        return 'Oldest';
+      case SortOption.aToZ:
+        return 'A-Z';
+      case SortOption.zToA:
+        return 'Z-A';
     }
   }
 
@@ -372,9 +383,9 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
           Icon(Icons.bookmark_border, size: 64, color: Colors.grey[300]),
           const SizedBox(height: 16),
           Text(
-            widget.savedReports.isEmpty 
-              ? 'No saved reports yet' 
-              : 'No matching reports',
+            widget.savedReports.isEmpty
+                ? 'No saved reports yet'
+                : 'No matching reports',
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -389,7 +400,9 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                 child: Text(
                   'Clear Filters',
                   style: GoogleFonts.poppins(
-                      color: kBlue, fontWeight: FontWeight.w600),
+                    color: kBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -435,11 +448,14 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
-                            color:
-                                _getStatusColor(report.status).withOpacity(0.1),
+                            color: _getStatusColor(
+                              report.status,
+                            ).withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -474,16 +490,19 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(
-                          Icons.bookmark, // Always filled here, clicking removes it
-                          color: primaryGreen, 
+                          Icons
+                              .bookmark, // Always filled here, clicking removes it
+                          color: primaryGreen,
                         ),
                         onPressed: () => _handleToggleSave(report.id),
                       ),
                       AnimatedRotation(
                         turns: isExpanded ? 0.5 : 0,
                         duration: const Duration(milliseconds: 200),
-                        child: Icon(Icons.keyboard_arrow_down,
-                            color: Colors.grey[400]),
+                        child: Icon(
+                          Icons.keyboard_arrow_down,
+                          color: Colors.grey[400],
+                        ),
                       ),
                     ],
                   ),
@@ -512,8 +531,16 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
         children: [
           Divider(color: Colors.grey[100]),
           const SizedBox(height: 8),
-          _buildDetailRow('Created', _formatDate(report.createdAt), Icons.calendar_today),
-          _buildDetailRow('Visibility', report.visibility, Icons.visibility_outlined),
+          _buildDetailRow(
+            'Created',
+            _formatDate(report.createdAt),
+            Icons.calendar_today,
+          ),
+          _buildDetailRow(
+            'Visibility',
+            report.visibility,
+            Icons.visibility_outlined,
+          ),
           _buildDetailRow('Downloads', '${report.downloads}', Icons.download),
           if (report.summary != null && report.summary!.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -531,12 +558,13 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                 Navigator.push(
-                   context,
-                   MaterialPageRoute(
-                     builder: (context) => PublicPreviewReportScreen(report: report),
-                   ),
-                 );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        PublicPreviewReportScreen(report: report),
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: kDarkBlue,
@@ -572,7 +600,9 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
                 Text(
                   label,
                   style: GoogleFonts.poppins(
-                      fontSize: 13, color: Colors.grey[600]),
+                    fontSize: 13,
+                    color: Colors.grey[600],
+                  ),
                 ),
                 Text(
                   value,
@@ -594,11 +624,10 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
     switch (status) {
       case 'Published':
         return Colors.green;
-      case 'Progress':
       case 'Ongoing':
-        return kBlue;
-      case 'Draft':
         return Colors.orange;
+      case 'Draft':
+        return Colors.grey;
       default:
         return Colors.grey;
     }

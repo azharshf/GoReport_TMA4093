@@ -11,7 +11,6 @@ void main() async {
 
   // 2. This starts the connection to your Firebase project.
   await Firebase.initializeApp(
-
     options: DefaultFirebaseOptions.currentPlatform,
   );
 

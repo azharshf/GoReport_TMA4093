@@ -11,6 +11,8 @@ import 'admin_chatbot_screen.dart';
 import 'package:go_report/services/firebase_service.dart';
 import 'admin_home_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // PDF and Printing libraries
 import 'package:pdf/pdf.dart';
@@ -454,10 +456,14 @@ class CreateReportState extends State<CreateReport> {
   bool _isGeneratingCaption = false;
   bool _isGeneratingPdf = false;
   String? _currentReportId;
+  String _adminFullName = 'Unknown';
 
   @override
   void initState() {
     super.initState();
+
+    // Fetch admin full name
+    _fetchAdminFullName();
 
     // Load existing report data if provided
     if (widget.existingReportData != null) {
@@ -474,6 +480,26 @@ class CreateReportState extends State<CreateReport> {
 
     _projectTitleController.addListener(_onFieldChanged);
     _summaryController.addListener(_onFieldChanged);
+  }
+
+  Future<void> _fetchAdminFullName() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        if (userDoc.exists) {
+          final data = userDoc.data();
+          setState(() {
+            _adminFullName = data?['fullName'] ?? data?['name'] ?? 'Unknown';
+          });
+        }
+      }
+    } catch (e) {
+      print('Error fetching admin full name: $e');
+    }
   }
 
   void _loadExistingReportData(Map<String, dynamic> data) {
@@ -1541,6 +1567,7 @@ class CreateReportState extends State<CreateReport> {
           activities: activitiesData,
           status: status,
           images: imagesData,
+          reportAuthor: _adminFullName,
         );
         setState(() => _currentReportId = reportId);
       } else {
@@ -1553,6 +1580,7 @@ class CreateReportState extends State<CreateReport> {
           activities: activitiesData,
           status: status,
           images: imagesData,
+          reportAuthor: _adminFullName,
         );
       }
 

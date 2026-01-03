@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-
 class FirebaseService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static const String _collection = 'reports';
@@ -14,6 +13,7 @@ class FirebaseService {
     required String status, // 'draft', 'ongoing', or 'published'
     List<Map<String, dynamic>>?
     images, // List of {imageData: base64, caption: string}
+    String? reportAuthor, // Admin full name who created the report
   }) async {
     try {
       final reportData = {
@@ -24,6 +24,7 @@ class FirebaseService {
         'activities': activities,
         'status': status,
         'images': images ?? [],
+        'reportAuthor': reportAuthor ?? 'Unknown',
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -45,6 +46,7 @@ class FirebaseService {
     required String status,
     List<Map<String, dynamic>>?
     images, // List of {imageData: base64, caption: string}
+    String? reportAuthor, // Admin full name who created the report
   }) async {
     try {
       final reportData = {
@@ -55,6 +57,7 @@ class FirebaseService {
         'activities': activities,
         'status': status,
         'images': images ?? [],
+        'reportAuthor': reportAuthor ?? 'Unknown',
         'updatedAt': FieldValue.serverTimestamp(),
       };
 

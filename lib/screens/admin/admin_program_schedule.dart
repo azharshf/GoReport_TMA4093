@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:intl/intl.dart'; 
+import 'package:intl/intl.dart';
 import 'dart:async';
 
 // --- ADDED IMPORTS FOR LOCALIZATION ---
-import '../common/change_language_screen.dart'; 
-import '../../services/language_service.dart'; 
+import '../common/change_language_screen.dart';
+import '../../services/language_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
 
-
-
 class ProgramFirestoreService {
   // Reference to the 'programs' collection in Firestore
-  final CollectionReference _programsCollection =
-      FirebaseFirestore.instance.collection('programs');
+  final CollectionReference _programsCollection = FirebaseFirestore.instance
+      .collection('programs');
 
   // 1. CREATE
   Future<void> addProgram(Map<String, dynamic> data) async {
@@ -57,8 +55,8 @@ class ProgramSchedule extends StatefulWidget {
   final bool enableBackButton;
 
   const ProgramSchedule({
-    super.key, 
-    this.enableBackButton = true // Defaults to true (show back button)
+    super.key,
+    this.enableBackButton = true, // Defaults to true (show back button)
   });
 
   @override
@@ -68,16 +66,23 @@ class ProgramSchedule extends StatefulWidget {
 class _ProgramScheduleState extends State<ProgramSchedule> {
   // Instance of the service we created above
   final ProgramFirestoreService _firestoreService = ProgramFirestoreService();
-  
+
   String _activeFilter = 'All';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+
+  // Pagination State
+  int _currentPage = 1;
+  final int _itemsPerPage = 6;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() {
-      setState(() => _searchQuery = _searchController.text.toLowerCase());
+      setState(() {
+        _searchQuery = _searchController.text.toLowerCase();
+        _currentPage = 1;
+      });
     });
   }
 
@@ -88,8 +93,11 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
   }
 
   // --- FIRESTORE LOGIC HANDLERS ---
-  
-  void _handleAddOrUpdate(Map<String, dynamic> programData, String? docId) async {
+
+  void _handleAddOrUpdate(
+    Map<String, dynamic> programData,
+    String? docId,
+  ) async {
     if (docId != null) {
       // It's an update
       await _firestoreService.updateProgram(docId, programData);
@@ -116,7 +124,8 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
         return ValueListenableBuilder<Language>(
           valueListenable: languageNotifier,
           builder: (context, language, child) {
-            String t(String key) => AppLocalizations.t(key, language.languageCode);
+            String t(String key) =>
+                AppLocalizations.t(key, language.languageCode);
             return _CreateProgramSheet(
               existingData: existingData,
               docId: docId, // Pass the Firestore ID if editing
@@ -133,7 +142,10 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
   Widget _buildFilterButton(String text) {
     final bool isActive = _activeFilter == text;
     return GestureDetector(
-      onTap: () => setState(() => _activeFilter = text),
+      onTap: () => setState(() {
+        _activeFilter = text;
+        _currentPage = 1;
+      }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -141,9 +153,17 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
         decoration: BoxDecoration(
           color: isActive ? primaryGreen : Colors.white,
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: isActive ? primaryGreen : Colors.grey.shade300),
+          border: Border.all(
+            color: isActive ? primaryGreen : Colors.grey.shade300,
+          ),
           boxShadow: isActive
-              ? [BoxShadow(color: primaryGreen.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))]
+              ? [
+                  BoxShadow(
+                    color: primaryGreen.withOpacity(0.4),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
               : [],
         ),
         child: Text(
@@ -170,7 +190,10 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
             highlightColor: Colors.grey[100]!,
             child: Container(
               height: 120,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+              ),
             ),
           ),
         );
@@ -195,13 +218,23 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
             centerTitle: true,
             leading: widget.enableBackButton
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 20,
+                      color: kDarkBlue,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   )
                 : null,
             title: Text(
-              t('program_schedule') == 'program_schedule' ? 'Program Scheduling' : t('program_schedule'),
-              style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: kDarkBlue),
+              t('program_schedule') == 'program_schedule'
+                  ? 'Program Scheduling'
+                  : t('program_schedule'),
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: kDarkBlue,
+              ),
             ),
             actions: [
               Padding(
@@ -214,8 +247,12 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                       color: primaryGreen,
                       shape: BoxShape.circle,
                       boxShadow: [
-                        BoxShadow(color: primaryGreen.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 2))
-                      ]
+                        BoxShadow(
+                          color: primaryGreen.withOpacity(0.5),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: const Icon(Icons.add, color: kDarkBlue, size: 24),
                   ),
@@ -232,10 +269,15 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                   controller: _searchController,
                   style: GoogleFonts.poppins(fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: t('search_programs') == 'search_programs' ? 'Search programs...' : t('search_programs'),
+                    hintText: t('search_programs') == 'search_programs'
+                        ? 'Search programs...'
+                        : t('search_programs'),
                     hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500),
                     prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide.none,
+                    ),
                     filled: true,
                     fillColor: Colors.grey.shade100,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -269,14 +311,21 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
 
                     // 2. Handling Error
                     if (snapshot.hasError) {
-                      return Center(child: Text("Error loading data", style: GoogleFonts.poppins(color: Colors.red)));
+                      return Center(
+                        child: Text(
+                          "Error loading data",
+                          style: GoogleFonts.poppins(color: Colors.red),
+                        ),
+                      );
                     }
 
                     // 3. Handling Data
                     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                       return Center(
                         child: Text(
-                          t('no_programs') == 'no_programs' ? "No programs found" : t('no_programs'),
+                          t('no_programs') == 'no_programs'
+                              ? "No programs found"
+                              : t('no_programs'),
                           style: GoogleFonts.poppins(color: Colors.grey),
                         ),
                       );
@@ -287,39 +336,112 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
                     // 4. Client-side Filtering
                     final filteredPrograms = docs.where((doc) {
                       final data = doc.data() as Map<String, dynamic>;
-                      
+
                       // Filter by Status Tag
-                      if (_activeFilter != 'All' && data['status'] != _activeFilter) return false;
-                      
+                      if (_activeFilter != 'All' &&
+                          data['status'] != _activeFilter)
+                        return false;
+
                       // Filter by Search Query
                       if (_searchQuery.isNotEmpty) {
-                        final title = (data['title'] ?? '').toString().toLowerCase();
-                        final desc = (data['description'] ?? '').toString().toLowerCase();
-                        return title.contains(_searchQuery) || desc.contains(_searchQuery);
+                        final title = (data['title'] ?? '')
+                            .toString()
+                            .toLowerCase();
+                        final desc = (data['description'] ?? '')
+                            .toString()
+                            .toLowerCase();
+                        return title.contains(_searchQuery) ||
+                            desc.contains(_searchQuery);
                       }
                       return true;
                     }).toList();
 
                     if (filteredPrograms.isEmpty) {
-                       return Center(child: Text("No matches found", style: GoogleFonts.poppins(color: Colors.grey)));
+                      return Center(
+                        child: Text(
+                          "No matches found",
+                          style: GoogleFonts.poppins(color: Colors.grey),
+                        ),
+                      );
                     }
 
-                    return ListView.builder(
-                      itemCount: filteredPrograms.length,
-                      padding: const EdgeInsets.only(top: 10),
-                      itemBuilder: (context, index) {
-                        final doc = filteredPrograms[index];
-                        final data = doc.data() as Map<String, dynamic>;
-                        final String docId = doc.id; // Firestore ID
+                    // Pagination logic
+                    final totalPages = (filteredPrograms.length / _itemsPerPage)
+                        .ceil();
+                    final startIndex = (_currentPage - 1) * _itemsPerPage;
+                    final endIndex = (startIndex + _itemsPerPage).clamp(
+                      0,
+                      filteredPrograms.length,
+                    );
+                    final paginatedPrograms = filteredPrograms.sublist(
+                      startIndex,
+                      endIndex,
+                    );
 
-                        return _ProgramCard(
-                          program: data,
-                          onDelete: () => _deleteProgram(docId),
-                          onStatusChange: () => _markAsCompleted(docId),
-                          onEdit: () => _showProgramSheet(existingData: data, docId: docId),
-                          t: t,
-                        );
-                      },
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: paginatedPrograms.length,
+                            padding: const EdgeInsets.only(top: 10),
+                            itemBuilder: (context, index) {
+                              final doc = paginatedPrograms[index];
+                              final data = doc.data() as Map<String, dynamic>;
+                              final String docId = doc.id; // Firestore ID
+
+                              return _ProgramCard(
+                                program: data,
+                                onDelete: () => _deleteProgram(docId),
+                                onStatusChange: () => _markAsCompleted(docId),
+                                onEdit: () => _showProgramSheet(
+                                  existingData: data,
+                                  docId: docId,
+                                ),
+                                t: t,
+                              );
+                            },
+                          ),
+                        ),
+
+                        // Pagination Controls
+                        if (totalPages > 1)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.chevron_left_rounded,
+                                    color: _currentPage > 1
+                                        ? kDarkBlue
+                                        : Colors.grey,
+                                  ),
+                                  onPressed: _currentPage > 1
+                                      ? () => setState(() => _currentPage--)
+                                      : null,
+                                ),
+                                Text(
+                                  "Page $_currentPage / $totalPages",
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: _currentPage < totalPages
+                                        ? kDarkBlue
+                                        : Colors.grey,
+                                  ),
+                                  onPressed: _currentPage < totalPages
+                                      ? () => setState(() => _currentPage++)
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     );
                   },
                 ),
@@ -367,9 +489,11 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
     _titleController = TextEditingController(text: data?['title'] ?? '');
     _dateController = TextEditingController(
-        text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now));
+      text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now),
+    );
     _timeController = TextEditingController(
-        text: data?['time'] ?? DateFormat('hh:mm a').format(now));
+      text: data?['time'] ?? DateFormat('hh:mm a').format(now),
+    );
     _descController = TextEditingController(text: data?['description'] ?? '');
     if (data != null) _selectedStatus = data['status'];
   }
@@ -387,7 +511,10 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
         return Theme(
           data: ThemeData.light().copyWith(
             primaryColor: primaryGreen,
-            colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white),
+            colorScheme: const ColorScheme.light(
+              primary: kDarkBlue,
+              onPrimary: Colors.white,
+            ),
           ),
           child: child!,
         );
@@ -408,7 +535,11 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(primary: kDarkBlue, onPrimary: Colors.white, onSurface: kDarkBlue),
+            colorScheme: const ColorScheme.light(
+              primary: kDarkBlue,
+              onPrimary: Colors.white,
+              onSurface: kDarkBlue,
+            ),
           ),
           child: child!,
         );
@@ -417,7 +548,13 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
     if (pickedTime != null) {
       final now = DateTime.now();
-      final dt = DateTime(now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
+      final dt = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
       setState(() {
         _timeController.text = DateFormat('hh:mm a').format(dt);
       });
@@ -427,7 +564,7 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   void _submit() {
     if (_titleController.text.isEmpty) return;
 
-    // Notice we do NOT generate an 'id' here anymore. 
+    // Notice we do NOT generate an 'id' here anymore.
     // Firestore generates the ID for new items.
     final newProgram = {
       "title": _titleController.text,
@@ -445,7 +582,7 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
 
   // ... (Your existing _buildStatusButton, _buildTextField, and build methods) ...
   // These parts of your code remain exactly the same, they just use the new _submit logic.
-  
+
   Widget _buildStatusButton(String status) {
     bool isSelected = _selectedStatus == status;
     return Expanded(
@@ -458,13 +595,16 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
           decoration: BoxDecoration(
             color: isSelected ? primaryGreen : Colors.grey[100],
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isSelected ? primaryGreen : Colors.transparent),
+            border: Border.all(
+              color: isSelected ? primaryGreen : Colors.transparent,
+            ),
           ),
           child: Text(
             status,
             style: GoogleFonts.poppins(
-              fontSize: 14, fontWeight: FontWeight.w600,
-              color: isSelected ? kDarkBlue : Colors.grey[600]
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? kDarkBlue : Colors.grey[600],
             ),
           ),
         ),
@@ -473,20 +613,27 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   }
 
   Widget _buildTextField({
-    required String label, 
-    required String hint, 
-    IconData? icon, 
-    required TextEditingController controller, 
+    required String label,
+    required String hint,
+    IconData? icon,
+    required TextEditingController controller,
     int lines = 1,
     bool readOnly = false,
-    VoidCallback? onTap
+    VoidCallback? onTap,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: kDarkBlue,
+            ),
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: controller,
@@ -498,7 +645,10 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
               hintText: hint,
               hintStyle: GoogleFonts.poppins(color: Colors.grey[400]),
               suffixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
               filled: true,
               fillColor: Colors.grey[50],
               contentPadding: const EdgeInsets.all(16),
@@ -512,10 +662,12 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
-    
+
     return Container(
       padding: EdgeInsets.only(
-        left: 24, right: 24, top: 24,
+        left: 24,
+        right: 24,
+        top: 24,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       decoration: const BoxDecoration(
@@ -527,54 +679,90 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
             const SizedBox(height: 20),
-            
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  widget.existingData != null 
-                    ? (t('edit_schedule') == 'edit_schedule' ? 'Edit Schedule' : t('edit_schedule')) 
-                    : (t('new_schedule') == 'new_schedule' ? 'New Schedule' : t('new_schedule')), 
-                  style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue)
+                  widget.existingData != null
+                      ? (t('edit_schedule') == 'edit_schedule'
+                            ? 'Edit Schedule'
+                            : t('edit_schedule'))
+                      : (t('new_schedule') == 'new_schedule'
+                            ? 'New Schedule'
+                            : t('new_schedule')),
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: kDarkBlue,
+                  ),
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ],
             ),
             const SizedBox(height: 20),
 
-            _buildTextField(label: t('title'), hint: 'Meeting Name', controller: _titleController),
-            
+            _buildTextField(
+              label: t('title'),
+              hint: 'Meeting Name',
+              controller: _titleController,
+            ),
+
             Row(
               children: [
                 Expanded(
                   child: _buildTextField(
-                    label: t('date'), 
-                    hint: 'Select Date', 
-                    icon: Icons.calendar_today_rounded, 
+                    label: t('date'),
+                    hint: 'Select Date',
+                    icon: Icons.calendar_today_rounded,
                     controller: _dateController,
-                    readOnly: true, 
-                    onTap: _pickDate, 
-                  )
+                    readOnly: true,
+                    onTap: _pickDate,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: _buildTextField(
-                    label: t('time'), 
-                    hint: '09:00 AM', 
+                    label: t('time'),
+                    hint: '09:00 AM',
                     icon: Icons.access_time_rounded,
                     controller: _timeController,
-                    readOnly: true, 
-                    onTap: _pickTime, 
-                  )
+                    readOnly: true,
+                    onTap: _pickTime,
+                  ),
                 ),
               ],
             ),
-            
-            _buildTextField(label: t('description'), hint: 'Brief details...', controller: _descController, lines: 3),
 
-            Text(t('status') == 'status' ? 'Status' : t('status'), style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: kDarkBlue)),
+            _buildTextField(
+              label: t('description'),
+              hint: 'Brief details...',
+              controller: _descController,
+              lines: 3,
+            ),
+
+            Text(
+              t('status') == 'status' ? 'Status' : t('status'),
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: kDarkBlue,
+              ),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -592,14 +780,24 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kDarkBlue,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   elevation: 0,
                 ),
                 child: Text(
-                  widget.existingData != null 
-                    ? (t('update') == 'update' ? 'Update Schedule' : t('update')) 
-                    : (t('create') == 'create' ? 'Create Schedule' : t('create')),
-                  style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)
+                  widget.existingData != null
+                      ? (t('update') == 'update'
+                            ? 'Update Schedule'
+                            : t('update'))
+                      : (t('create') == 'create'
+                            ? 'Create Schedule'
+                            : t('create')),
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -639,9 +837,13 @@ class _ProgramCardState extends State<_ProgramCard> {
   Widget build(BuildContext context) {
     final statusText = widget.program['status'];
     final isUpcoming = statusText == 'Upcoming';
-    
-    final badgeColor = isUpcoming ? const Color(0xFFFFF4E5) : const Color(0xFFE8F5E9);
-    final badgeText = isUpcoming ? const Color(0xFFFF9800) : const Color(0xFF4CAF50);
+
+    final badgeColor = isUpcoming
+        ? const Color(0xFFFFF4E5)
+        : const Color(0xFFE8F5E9);
+    final badgeText = isUpcoming
+        ? const Color(0xFFFF9800)
+        : const Color(0xFF4CAF50);
     final t = widget.t;
 
     return AnimatedContainer(
@@ -657,7 +859,7 @@ class _ProgramCardState extends State<_ProgramCard> {
             color: Colors.grey.withOpacity(0.08),
             blurRadius: 15,
             offset: const Offset(0, 5),
-          )
+          ),
         ],
       ),
       child: Material(
@@ -678,7 +880,11 @@ class _ProgramCardState extends State<_ProgramCard> {
                         color: Colors.grey[50],
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(Icons.calendar_month_outlined, color: kDarkBlue, size: 22),
+                      child: const Icon(
+                        Icons.calendar_month_outlined,
+                        color: kDarkBlue,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 15),
                     Expanded(
@@ -689,24 +895,45 @@ class _ProgramCardState extends State<_ProgramCard> {
                             widget.program['title'],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: kDarkBlue),
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: kDarkBlue,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '${widget.program['date']} • ${widget.program['time']}',
-                            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(8)),
-                      child: Text(statusText, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: badgeText)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeColor,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: badgeText,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                
+
                 if (_isExpanded)
                   Padding(
                     padding: const EdgeInsets.only(top: 20.0),
@@ -715,56 +942,94 @@ class _ProgramCardState extends State<_ProgramCard> {
                       children: [
                         Divider(color: Colors.grey.shade100, thickness: 1),
                         const SizedBox(height: 10),
-                        Text(t('description') == 'description' ? "Description" : t('description'), 
-                          style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey)),
+                        Text(
+                          t('description') == 'description'
+                              ? "Description"
+                              : t('description'),
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(height: 5),
                         Text(
                           widget.program['description'],
-                          style: GoogleFonts.poppins(fontSize: 14, color: kDarkBlue, height: 1.5),
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: kDarkBlue,
+                            height: 1.5,
+                          ),
                         ),
                         const SizedBox(height: 20),
-                        
+
                         Row(
                           children: [
-                            if(isUpcoming)
+                            if (isUpcoming)
                               Expanded(
                                 child: OutlinedButton(
                                   onPressed: widget.onStatusChange,
                                   style: OutlinedButton.styleFrom(
                                     side: const BorderSide(color: primaryGreen),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    padding: const EdgeInsets.symmetric(vertical: 12)
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
                                   ),
-                                  child: Text(t('complete') == 'complete' ? "Complete" : t('complete'), 
-                                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.green[700])),
+                                  child: Text(
+                                    t('complete') == 'complete'
+                                        ? "Complete"
+                                        : t('complete'),
+                                    style: GoogleFonts.poppins(
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.green[700],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            if(isUpcoming) const SizedBox(width: 10),
-                            
+                            if (isUpcoming) const SizedBox(width: 10),
+
                             Expanded(
                               child: ElevatedButton(
                                 onPressed: widget.onEdit,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: kDarkBlue,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  padding: const EdgeInsets.symmetric(vertical: 12)
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
                                 ),
-                                child: Text(t('edit') == 'edit' ? "Edit" : t('edit'), 
-                                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white)),
+                                child: Text(
+                                  t('edit') == 'edit' ? "Edit" : t('edit'),
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            
+
                             Container(
-                              decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(10)),
+                              decoration: BoxDecoration(
+                                color: Colors.red[50],
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                               child: IconButton(
                                 onPressed: widget.onDelete,
-                                icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.red,
+                                ),
                               ),
-                            )
+                            ),
                           ],
-                        )
+                        ),
                       ],
                     ),
                   ),

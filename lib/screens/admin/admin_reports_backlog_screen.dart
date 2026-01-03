@@ -34,7 +34,7 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
-  
+
   bool _isSearchActive = false;
   bool _showScrollToTop = false; // State for FAB visibility
 
@@ -49,7 +49,7 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
     _searchFocusNode.addListener(() {
       setState(() => _isSearchActive = _searchFocusNode.hasFocus);
     });
-    
+
     // Listener for Scroll-to-Top button
     _scrollController.addListener(() {
       if (_scrollController.offset > 300 && !_showScrollToTop) {
@@ -84,7 +84,7 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
               'type': report['category'] ?? 'General',
               'status': status,
               'date': _formatDate(report['createdAt']),
-              'downloads': 0, 
+              'downloads': 0,
               'visibility': isActive ? 'Public' : 'Team',
               'isActive': isActive,
               'isExpanded': false,
@@ -175,36 +175,38 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
   // --- ACTIONS ---
 
   void _scrollToTop() {
-    _scrollController.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
   }
 
   Future<void> _navigateToCreate() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const CreateReport()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const CreateReport()));
     _loadReports();
   }
 
   Future<void> _editReport(Map<String, dynamic> report) async {
     try {
-      // Reconstruct data format expected by CreateReport
-      final editData = {
-        'id': report['id'],
-        'reportTitle': report['title'],
-        'description': report['raw_description'],
-        'category': report['type'],
-        'status': report['status'],
-        'isActive': report['isActive'],
-      };
+      // Fetch full report data from Firebase including images and captions
+      final fullReportData = await FirebaseService.getReport(report['id']);
 
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => CreateReport(existingReportData: editData),
-        ),
-      );
-      _loadReports();
+      if (fullReportData != null) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) =>
+                CreateReport(existingReportData: fullReportData),
+          ),
+        );
+        _loadReports();
+      } else {
+        _showSnackBar('Failed to load report data', isError: true);
+      }
     } catch (e) {
-      _showSnackBar('Error loading report editor', isError: true);
+      _showSnackBar('Error loading report editor: $e', isError: true);
     }
   }
 
@@ -247,12 +249,21 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
     FocusScope.of(context).unfocus();
   }
 
-  void _showSnackBar(String message, {bool isError = false, bool isSuccess = false, int duration = 3}) {
+  void _showSnackBar(
+    String message, {
+    bool isError = false,
+    bool isSuccess = false,
+    int duration = 3,
+  }) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: GoogleFonts.poppins()),
-        backgroundColor: isError ? kErrorRed : isSuccess ? kPrimaryGreen : kDarkBlue,
+        backgroundColor: isError
+            ? kErrorRed
+            : isSuccess
+            ? kPrimaryGreen
+            : kDarkBlue,
         duration: Duration(seconds: duration),
         behavior: SnackBarBehavior.floating,
       ),
@@ -271,14 +282,17 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
         return Scaffold(
           backgroundColor: kBackground,
           // Scroll-To-Top Button
-          floatingActionButton: _showScrollToTop 
-            ? FloatingActionButton(
-                onPressed: _scrollToTop,
-                backgroundColor: kPrimaryGreen,
-                mini: true,
-                child: const Icon(Icons.arrow_upward_rounded, color: kDarkBlue),
-              )
-            : null,
+          floatingActionButton: _showScrollToTop
+              ? FloatingActionButton(
+                  onPressed: _scrollToTop,
+                  backgroundColor: kPrimaryGreen,
+                  mini: true,
+                  child: const Icon(
+                    Icons.arrow_upward_rounded,
+                    color: kDarkBlue,
+                  ),
+                )
+              : null,
           body: GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             // Pull-to-Refresh Wrapper
@@ -288,7 +302,9 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
               backgroundColor: Colors.white,
               child: CustomScrollView(
                 controller: _scrollController,
-                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
                 slivers: [
                   // 1. APP BAR
                   SliverAppBar(
@@ -314,7 +330,9 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
                           children: [
                             const SizedBox(height: 60),
                             Text(
-                              t('reports') == 'reports' ? "Reports Backlog" : t('reports'),
+                              t('reports') == 'reports'
+                                  ? "Reports Backlog"
+                                  : t('reports'),
                               style: GoogleFonts.poppins(
                                 fontSize: 28,
                                 fontWeight: FontWeight.bold,
@@ -332,33 +350,51 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
                       child: _buildFilterChips(),
                     ),
                   ),
-          
+
                   // 2. CONTENT
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 10,
+                    ),
                     sliver: _isLoading
-                        ? SliverFillRemaining(hasScrollBody: false, child: _buildLoadingState())
+                        ? SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _buildLoadingState(),
+                          )
                         : _errorMessage != null
-                            ? SliverFillRemaining(hasScrollBody: false, child: _buildErrorState())
-                            : reportsToShow.isEmpty
-                                ? SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState())
-                                : SliverList(
-                                    delegate: SliverChildBuilderDelegate((context, index) {
-                                      final report = reportsToShow[index];
-                                      return _buildDismissibleReportCard(report);
-                                    }, childCount: reportsToShow.length),
-                                  ),
+                        ? SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _buildErrorState(),
+                          )
+                        : reportsToShow.isEmpty
+                        ? SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _buildEmptyState(),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final report = reportsToShow[index];
+                              return _buildDismissibleReportCard(report);
+                            }, childCount: reportsToShow.length),
+                          ),
                   ),
-          
+
                   // 3. PAGINATION
                   if (_totalPages > 1)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 80.0, top: 10), // Extra padding for FAB
+                        padding: const EdgeInsets.only(
+                          bottom: 80.0,
+                          top: 10,
+                        ), // Extra padding for FAB
                         child: _buildPaginationControls(_totalPages),
                       ),
                     ),
-                  
+
                   // Spacer for bottom scrolling
                   const SliverToBoxAdapter(child: SizedBox(height: 20)),
                 ],
@@ -379,10 +415,14 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: _isSearchActive ? Border.all(color: kPrimaryGreen, width: 1.5) : Border.all(color: Colors.transparent, width: 1.5),
+        border: _isSearchActive
+            ? Border.all(color: kPrimaryGreen, width: 1.5)
+            : Border.all(color: Colors.transparent, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: _isSearchActive ? kPrimaryGreen.withOpacity(0.15) : Colors.grey.withOpacity(0.06),
+            color: _isSearchActive
+                ? kPrimaryGreen.withOpacity(0.15)
+                : Colors.grey.withOpacity(0.06),
             blurRadius: _isSearchActive ? 12 : 15,
             offset: const Offset(0, 5),
           ),
@@ -393,22 +433,44 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
         focusNode: _searchFocusNode,
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => FocusScope.of(context).unfocus(),
-        onChanged: (val) => setState(() { _searchQuery = val.toLowerCase(); _currentPage = 1; }),
-        style: GoogleFonts.poppins(fontSize: 15, color: kDarkBlue, fontWeight: FontWeight.w500),
+        onChanged: (val) => setState(() {
+          _searchQuery = val.toLowerCase();
+          _currentPage = 1;
+        }),
+        style: GoogleFonts.poppins(
+          fontSize: 15,
+          color: kDarkBlue,
+          fontWeight: FontWeight.w500,
+        ),
         cursorColor: kPrimaryGreen,
         decoration: InputDecoration(
-          prefixIcon: Icon(_isSearchActive ? Icons.manage_search_rounded : Icons.search_rounded, color: _isSearchActive ? kPrimaryGreen : Colors.grey[400]),
+          prefixIcon: Icon(
+            _isSearchActive
+                ? Icons.manage_search_rounded
+                : Icons.search_rounded,
+            color: _isSearchActive ? kPrimaryGreen : Colors.grey[400],
+          ),
           hintText: "Search title or category...",
           hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 14),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
           suffixIcon: _searchQuery.isNotEmpty
               ? GestureDetector(
-                  onTap: () => setState(() { _searchController.clear(); _searchQuery = ''; }),
+                  onTap: () => setState(() {
+                    _searchController.clear();
+                    _searchQuery = '';
+                  }),
                   child: Container(
                     margin: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.grey[200], shape: BoxShape.circle),
-                    child: const Icon(Icons.close_rounded, size: 16, color: Colors.grey),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: Colors.grey,
+                    ),
                   ),
                 )
               : null,
@@ -433,7 +495,10 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
           return GestureDetector(
             onTap: () {
               HapticFeedback.lightImpact();
-              setState(() { _selectedFilter = filter; _currentPage = 1; });
+              setState(() {
+                _selectedFilter = filter;
+                _currentPage = 1;
+              });
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -442,8 +507,18 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
               decoration: BoxDecoration(
                 color: isSelected ? kDarkBlue : Colors.white,
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: isSelected ? kDarkBlue : Colors.grey.shade200),
-                boxShadow: isSelected ? [BoxShadow(color: kDarkBlue.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 4))] : [],
+                border: Border.all(
+                  color: isSelected ? kDarkBlue : Colors.grey.shade200,
+                ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: kDarkBlue.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : [],
               ),
               child: Text(
                 filter,
@@ -470,11 +545,17 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
           const SizedBox(height: 16),
           Text(
             isFiltered ? "No matching reports" : "No reports yet",
-            style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: kDarkBlue),
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: kDarkBlue,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            isFiltered ? "Try adjusting your filters" : "Create your first report now",
+            isFiltered
+                ? "Try adjusting your filters"
+                : "Create your first report now",
             style: GoogleFonts.poppins(color: Colors.grey[500]),
           ),
           const SizedBox(height: 24),
@@ -493,7 +574,10 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: kPrimaryGreen,
                 foregroundColor: kDarkBlue,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
               ),
             ),
         ],
@@ -501,16 +585,23 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
     );
   }
 
-  Widget _buildLoadingState() => const Center(child: CircularProgressIndicator(color: kPrimaryGreen));
-  
+  Widget _buildLoadingState() =>
+      const Center(child: CircularProgressIndicator(color: kPrimaryGreen));
+
   Widget _buildErrorState() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.error_outline_rounded, color: kErrorRed, size: 40),
         const SizedBox(height: 10),
-        Text("Failed to load data", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold)),
-        TextButton(onPressed: _loadReports, child: const Text("Retry"))
+        Text(
+          "Failed to load data",
+          style: GoogleFonts.poppins(
+            color: kDarkBlue,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        TextButton(onPressed: _loadReports, child: const Text("Retry")),
       ],
     ),
   );
@@ -520,7 +611,11 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: const Icon(Icons.filter_list_rounded, color: kDarkBlue, size: 22),
+        child: const Icon(
+          Icons.filter_list_rounded,
+          color: kDarkBlue,
+          size: 22,
+        ),
       ),
       onSelected: (val) => setState(() => _sortOption = val),
       itemBuilder: (context) => [
@@ -540,11 +635,20 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
         background: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 24),
-          decoration: BoxDecoration(color: kErrorRed, borderRadius: BorderRadius.circular(kBorderRadius)),
+          decoration: BoxDecoration(
+            color: kErrorRed,
+            borderRadius: BorderRadius.circular(kBorderRadius),
+          ),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text("Delete", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              Text(
+                "Delete",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               SizedBox(width: 10),
               Icon(Icons.delete_outline_rounded, color: Colors.white),
             ],
@@ -554,11 +658,48 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
         onDismissed: (_) => _deleteReport(report['id']),
         child: _ReportCard(
           report: report,
-          onExpand: () => setState(() => report['isExpanded'] = !report['isExpanded']),
+          onExpand: () =>
+              setState(() => report['isExpanded'] = !report['isExpanded']),
           onToggleActive: (val) async {
             // --- UPDATED PUBLISH LOGIC ---
-            final String newStatusLabel = val ? 'Published' : 'Draft';
-            
+            String newStatusLabel;
+            String feedbackMessage;
+            Map<String, dynamic> updateData = {};
+
+            if (val) {
+              // Publishing: save current status and set to Published
+              final currentStatus = report['status'] ?? 'Draft';
+              newStatusLabel = 'Published';
+              feedbackMessage = "Published to Public";
+              updateData = {
+                'isActive': true,
+                'status': 'Published',
+                'originalStatus': currentStatus, // Store original status
+              };
+            } else {
+              // Unpublishing: restore from originalStatus field
+              try {
+                final doc = await FirebaseFirestore.instance
+                    .collection('reports')
+                    .doc(report['id'])
+                    .get();
+                final data = doc.data();
+                // Restore from originalStatus field, fallback to Draft
+                newStatusLabel = data?['originalStatus'] ?? 'Draft';
+                feedbackMessage = "Reverted to $newStatusLabel";
+                updateData = {'isActive': false, 'status': newStatusLabel};
+              } catch (e) {
+                newStatusLabel = 'Draft';
+                feedbackMessage = "Reverted to Draft";
+                updateData = {'isActive': false, 'status': 'Draft'};
+              }
+            }
+
+            // Store old values for rollback
+            final oldIsActive = report['isActive'];
+            final oldStatus = report['status'];
+            final oldVisibility = report['visibility'];
+
             // 1. Optimistic UI Update
             setState(() {
               report['isActive'] = val;
@@ -571,24 +712,23 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
               await FirebaseFirestore.instance
                   .collection('reports')
                   .doc(report['id'])
-                  .update({
-                    'isActive': val,
-                    'status': newStatusLabel,
-                  });
+                  .update(updateData);
 
               // 3. Feedback
-              _showSnackBar(val ? "Published to Public" : "Reverted to Draft", isSuccess: val);
-
+              _showSnackBar(feedbackMessage, isSuccess: val);
             } catch (e) {
               // Revert on failure
               setState(() {
-                report['isActive'] = !val;
-                report['status'] = (!val) ? 'Published' : 'Draft';
+                report['isActive'] = oldIsActive;
+                report['status'] = oldStatus;
+                report['visibility'] = oldVisibility;
               });
               _showSnackBar("Update failed", isError: true);
             }
           },
-          onDelete: () async { if (await _showDeleteDialog() == true) _deleteReport(report['id']); },
+          onDelete: () async {
+            if (await _showDeleteDialog() == true) _deleteReport(report['id']);
+          },
           onEdit: () => _editReport(report),
           onExport: () => _exportReport(report['id']),
         ),
@@ -599,10 +739,19 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
   Future<bool?> _showDeleteDialog() => showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text("Delete Report?", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-      content: Text("This cannot be undone.", style: GoogleFonts.poppins(fontSize: 14)),
+      title: Text(
+        "Delete Report?",
+        style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+      ),
+      content: Text(
+        "This cannot be undone.",
+        style: GoogleFonts.poppins(fontSize: 14),
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text("Cancel"),
+        ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: kErrorRed),
           onPressed: () => Navigator.pop(ctx, true),
@@ -617,13 +766,26 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         IconButton(
-          icon: Icon(Icons.chevron_left_rounded, color: _currentPage > 1 ? kDarkBlue : Colors.grey),
-          onPressed: _currentPage > 1 ? () => setState(() => _currentPage--) : null,
+          icon: Icon(
+            Icons.chevron_left_rounded,
+            color: _currentPage > 1 ? kDarkBlue : Colors.grey,
+          ),
+          onPressed: _currentPage > 1
+              ? () => setState(() => _currentPage--)
+              : null,
         ),
-        Text("Page $_currentPage / $totalPages", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        Text(
+          "Page $_currentPage / $totalPages",
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
         IconButton(
-          icon: Icon(Icons.chevron_right_rounded, color: _currentPage < totalPages ? kDarkBlue : Colors.grey),
-          onPressed: _currentPage < totalPages ? () => setState(() => _currentPage++) : null,
+          icon: Icon(
+            Icons.chevron_right_rounded,
+            color: _currentPage < totalPages ? kDarkBlue : Colors.grey,
+          ),
+          onPressed: _currentPage < totalPages
+              ? () => setState(() => _currentPage++)
+              : null,
         ),
       ],
     );
@@ -651,7 +813,7 @@ class _ReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     bool isExpanded = report['isExpanded'];
     bool isActive = report['isActive'];
-    
+
     // Logic for Status Display
     // Ensure "Published" is Green and "Draft" is Grey/Orange
     String statusText = report['status'];
@@ -669,7 +831,10 @@ class _ReportCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: kSurface,
         borderRadius: BorderRadius.circular(kBorderRadius),
-        border: Border.all(color: isExpanded ? kPrimaryGreen : Colors.transparent, width: 1.5),
+        border: Border.all(
+          color: isExpanded ? kPrimaryGreen : Colors.transparent,
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.grey.withOpacity(isExpanded ? 0.15 : 0.08),
@@ -683,7 +848,10 @@ class _ReportCard extends StatelessWidget {
           // 1. HEADER
           InkWell(
             onTap: onExpand,
-            borderRadius: BorderRadius.vertical(top: const Radius.circular(kBorderRadius), bottom: Radius.circular(isExpanded ? 0 : kBorderRadius)),
+            borderRadius: BorderRadius.vertical(
+              top: const Radius.circular(kBorderRadius),
+              bottom: Radius.circular(isExpanded ? 0 : kBorderRadius),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Row(
@@ -694,14 +862,25 @@ class _ReportCard extends StatelessWidget {
                       children: [
                         // Status Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: statusColor.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             statusText.toUpperCase(),
-                            style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor == kPrimaryGreen ? Colors.green[700] : (statusColor == Colors.orange ? Colors.orange[800] : Colors.grey[600])),
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: statusColor == kPrimaryGreen
+                                  ? Colors.green[700]
+                                  : (statusColor == Colors.orange
+                                        ? Colors.orange[800]
+                                        : Colors.grey[600]),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -709,9 +888,19 @@ class _ReportCard extends StatelessWidget {
                           report['title'],
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16, color: kDarkBlue),
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: kDarkBlue,
+                          ),
                         ),
-                        Text(report['type'], style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[500])),
+                        Text(
+                          report['type'],
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: Colors.grey[500],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -731,20 +920,43 @@ class _ReportCard extends StatelessWidget {
             firstChild: const SizedBox(height: 0),
             secondChild: Column(
               children: [
-                Divider(height: 1, color: Colors.grey[100], indent: 20, endIndent: 20),
+                Divider(
+                  height: 1,
+                  color: Colors.grey[100],
+                  indent: 20,
+                  endIndent: 20,
+                ),
                 Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Column(
                     children: [
-                      _buildInfoRow(Icons.calendar_today_rounded, "Date: ${report['date']}"),
+                      _buildInfoRow(
+                        Icons.calendar_today_rounded,
+                        "Date: ${report['date']}",
+                      ),
                       const SizedBox(height: 8),
-                      _buildInfoRow(Icons.visibility_outlined, "Visibility: ${isActive ? 'Public' : 'Team Only'}"),
+                      _buildInfoRow(
+                        Icons.visibility_outlined,
+                        "Visibility: ${isActive ? 'Public' : 'Team Only'}",
+                      ),
                       const SizedBox(height: 20),
                       Row(
                         children: [
-                          Expanded(child: _buildActionButton(Icons.edit_outlined, "Edit", onEdit)),
+                          Expanded(
+                            child: _buildActionButton(
+                              Icons.edit_outlined,
+                              "Edit",
+                              onEdit,
+                            ),
+                          ),
                           const SizedBox(width: 10),
-                          Expanded(child: _buildActionButton(Icons.ios_share_rounded, "Export", onExport)),
+                          Expanded(
+                            child: _buildActionButton(
+                              Icons.ios_share_rounded,
+                              "Export",
+                              onExport,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -752,7 +964,9 @@ class _ReportCard extends StatelessWidget {
                 ),
               ],
             ),
-            crossFadeState: isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             duration: const Duration(milliseconds: 300),
           ),
         ],
@@ -765,7 +979,10 @@ class _ReportCard extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: Colors.grey[400]),
         const SizedBox(width: 8),
-        Text(text, style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[600])),
+        Text(
+          text,
+          style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[600]),
+        ),
       ],
     );
   }

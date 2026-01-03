@@ -16,17 +16,20 @@ import 'admin_notification_screen.dart';
 import 'admin_reports_backlog_screen.dart';
 import 'admin_create_report_screen.dart';
 
+// --- SERVICES IMPORTS ---
+import 'package:go_report/services/firebase_service.dart';
+
 // --- LOCALIZATION IMPORTS ---
 import '../common/change_language_screen.dart';
 import '../../services/language_service.dart';
 
 // --- CONSTANTS & THEME ---
-const Color kPrimaryGreen = Color(0xFF67E83D); 
-const Color kDarkBlue = Color(0xFF1E1E2C);     
-const Color kCyan = Color(0xFF00BFA5);         
-const Color kOrange = Color(0xFFFFA726);       
-const Color kYellow = Color(0xFFFFD54F);       
-const Color kLightBg = Color(0xFFF8F9FD);      
+const Color kPrimaryGreen = Color(0xFF67E83D);
+const Color kDarkBlue = Color(0xFF1E1E2C);
+const Color kCyan = Color(0xFF00BFA5);
+const Color kOrange = Color(0xFFFFA726);
+const Color kYellow = Color(0xFFFFD54F);
+const Color kLightBg = Color(0xFFF8F9FD);
 const Color kRed = Color(0xFFFF5252);
 
 /// The Main Dashboard Screen for the Admin User.
@@ -39,10 +42,9 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen>
     with SingleTickerProviderStateMixin {
-  
   // -- State Variables --
-  int _selectedIndex = 0; 
-  bool _isLoading = true; 
+  int _selectedIndex = 0;
+  bool _isLoading = true;
 
   // -- User & Greeting State --
   String _userName = 'Admin';
@@ -93,10 +95,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
           if (mounted) {
             setState(() {
-              _userName = data['fullName'] ?? 
-                          data['name'] ?? 
-                          user.displayName?.split(' ')[0] ?? 
-                          'Admin';
+              _userName =
+                  data['fullName'] ??
+                  data['name'] ??
+                  user.displayName?.split(' ')[0] ??
+                  'Admin';
             });
           }
         }
@@ -116,7 +119,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           .get();
 
       final docs = snapshot.docs;
-      
+
       // 1. Calculate Status Counts
       int published = 0;
       int draft = 0;
@@ -128,11 +131,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
       for (var doc in docs) {
         final data = doc.data() as Map<String, dynamic>;
-        
+
         // Status determination logic
         bool isActive = data['isActive'] ?? false;
         String status = data['status'] ?? 'Draft';
-        
+
         // Sync counters
         if (isActive || status.toLowerCase() == 'published') {
           published++;
@@ -158,10 +161,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
       // 3. Process Recent Reports (Top 3)
       List<Map<String, dynamic>> recent = docs.take(3).map((doc) {
         final data = doc.data() as Map<String, dynamic>;
-        
+
         // Determine status string for UI
         bool isActive = data['isActive'] ?? false;
-        String statusLabel = isActive ? 'Published' : (data['status'] ?? 'Draft');
+        String statusLabel = isActive
+            ? 'Published'
+            : (data['status'] ?? 'Draft');
 
         return {
           "id": doc.id,
@@ -193,7 +198,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           _isLoading = false;
         });
       }
-
     } catch (e) {
       debugPrint("Error fetching dashboard data: $e");
       if (mounted) setState(() => _isLoading = false);
@@ -221,7 +225,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   void _showReportModal({Map<String, dynamic>? existingData}) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, 
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => CreateReport(existingReportData: existingData),
     ).then((_) => _fetchDashboardData()); // Refresh on close
@@ -239,35 +243,35 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
         return Scaffold(
           backgroundColor: kLightBg,
-          
+
           body: IndexedStack(
             index: _selectedIndex,
             children: [
               // Tab 0: Dashboard Home
               SafeArea(
-                child: _isLoading 
-                    ? _buildSkeletonLoader() 
+                child: _isLoading
+                    ? _buildSkeletonLoader()
                     : RefreshIndicator(
                         onRefresh: _fetchDashboardData,
                         color: kPrimaryGreen,
                         child: _buildDashboard(t),
                       ),
-              ), 
-              
+              ),
+
               // Tab 1: All Reports List
-              const ReportsBacklogScreen(), 
-              
+              const ReportsBacklogScreen(),
+
               // Tab 2: Placeholder
-              const SizedBox.shrink(), 
-              
+              const SizedBox.shrink(),
+
               // Tab 3: Documentation
-              const ProgramSchedule(enableBackButton: false), 
-              
+              const ProgramSchedule(enableBackButton: false),
+
               // Tab 4: Profile & Settings
               const ProfileScreen(),
             ],
           ),
-          
+
           floatingActionButton: BouncyBtn(
             onTap: () async {
               await Navigator.push(
@@ -277,30 +281,36 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               _fetchDashboardData(); // Refresh on return
             },
             child: Container(
-              height: 60, width: 60,
+              height: 60,
+              width: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: kPrimaryGreen,
                 boxShadow: [
                   BoxShadow(
-                    color: kPrimaryGreen.withOpacity(0.4), 
-                    blurRadius: 15, 
+                    color: kPrimaryGreen.withOpacity(0.4),
+                    blurRadius: 15,
                     offset: const Offset(0, 8),
                   ),
                 ],
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 32,
+              ),
             ),
           ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-          
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerDocked,
+
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.1), 
-                  blurRadius: 20, 
+                  color: Colors.grey.withOpacity(0.1),
+                  blurRadius: 20,
                   offset: const Offset(0, -5),
                 ),
               ],
@@ -315,23 +325,49 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               showUnselectedLabels: true,
               selectedItemColor: kDarkBlue,
               unselectedItemColor: Colors.grey[400],
-              selectedLabelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 11),
+              selectedLabelStyle: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
+              ),
               unselectedLabelStyle: GoogleFonts.poppins(fontSize: 11),
               items: [
-                _buildNavItem(Icons.grid_view_rounded, t('home') == 'home' ? 'Home' : t('home'), 0),
-                _buildNavItem(Icons.list_alt_rounded, t('list') == 'list' ? 'List' : t('list'), 1),
-                const BottomNavigationBarItem(icon: SizedBox(height: 24), label: ""),
-                _buildNavItem(Icons.folder_open_rounded, t('docs') == 'docs' ? 'Docs' : t('docs'), 3),
-                _buildNavItem(Icons.person_outline_rounded, t('profile') == 'profile' ? 'Profile' : t('profile'), 4),
+                _buildNavItem(
+                  Icons.grid_view_rounded,
+                  t('home') == 'home' ? 'Home' : t('home'),
+                  0,
+                ),
+                _buildNavItem(
+                  Icons.list_alt_rounded,
+                  t('list') == 'list' ? 'Report' : t('list'),
+                  1,
+                ),
+                const BottomNavigationBarItem(
+                  icon: SizedBox(height: 24),
+                  label: "",
+                ),
+                _buildNavItem(
+                  Icons.folder_open_rounded,
+                  t('docs') == 'docs' ? 'Program' : t('docs'),
+                  3,
+                ),
+                _buildNavItem(
+                  Icons.person_outline_rounded,
+                  t('profile') == 'profile' ? 'Profile' : t('profile'),
+                  4,
+                ),
               ],
             ),
           ),
         );
-      }
+      },
     );
   }
 
-  BottomNavigationBarItem _buildNavItem(IconData icon, String label, int index) {
+  BottomNavigationBarItem _buildNavItem(
+    IconData icon,
+    String label,
+    int index,
+  ) {
     bool isSelected = _selectedIndex == index;
     return BottomNavigationBarItem(
       icon: AnimatedContainer(
@@ -340,11 +376,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? kPrimaryGreen.withOpacity(0.15) : Colors.transparent,
+          color: isSelected
+              ? kPrimaryGreen.withOpacity(0.15)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Icon(
-          icon, 
+          icon,
           color: isSelected ? kDarkBlue : Colors.grey[400],
           size: 24,
         ),
@@ -360,7 +398,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   Widget _buildDashboard(Function t) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20),
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -374,18 +414,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "$_greeting, $_userName", 
+                      "$_greeting, $_userName",
                       style: GoogleFonts.poppins(
-                        fontSize: 20, 
-                        fontWeight: FontWeight.bold, 
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
                         color: kDarkBlue,
                       ),
                     ),
                     Text(
-                      "LettuBoost Admin", 
+                      "LettuBoost Admin",
                       style: GoogleFonts.poppins(
-                        fontSize: 14, 
-                        color: Colors.grey[600], 
+                        fontSize: 14,
+                        color: Colors.grey[600],
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -394,30 +434,39 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 BouncyBtn(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const NotificationScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => const NotificationScreen(),
+                    ),
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white, 
-                      shape: BoxShape.circle, 
+                      color: Colors.white,
+                      shape: BoxShape.circle,
                       border: Border.all(color: Colors.grey[200]!),
                       boxShadow: [
-                        BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10),
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.05),
+                          blurRadius: 10,
+                        ),
                       ],
                     ),
-                    child: const Icon(Icons.notifications_none_rounded, color: kDarkBlue, size: 26),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: kDarkBlue,
+                      size: 26,
+                    ),
                   ),
-                )
+                ),
               ],
             ),
           ),
-          
+
           const SizedBox(height: 25),
 
           // 2. STATISTICS CARD (REAL DATA)
           FadeInSlide(delay: 1, child: _buildStatisticsCard(t)),
-          
+
           const SizedBox(height: 30),
 
           // 3. RECENT REPORTS HEADER
@@ -427,20 +476,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  t('recent_reports') == 'recent_reports' ? "Recent Reports" : t('recent_reports'), 
+                  t('recent_reports') == 'recent_reports'
+                      ? "Recent Reports"
+                      : t('recent_reports'),
                   style: GoogleFonts.poppins(
-                    fontSize: 18, 
-                    fontWeight: FontWeight.bold, 
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                     color: kDarkBlue,
                   ),
                 ),
                 BouncyBtn(
-                  onTap: () => setState(() => _selectedIndex = 1), // Switch to List Tab
+                  onTap: () =>
+                      setState(() => _selectedIndex = 1), // Switch to List Tab
                   child: Text(
-                    t('see_all') == 'see_all' ? "See All" : t('see_all'), 
+                    t('see_all') == 'see_all' ? "See All" : t('see_all'),
                     style: GoogleFonts.poppins(
-                      fontSize: 14, 
-                      fontWeight: FontWeight.w600, 
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                       color: kPrimaryGreen,
                     ),
                   ),
@@ -452,7 +504,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
 
           // 4. RECENT REPORTS LIST (REAL DATA & PUBLISH LOGIC)
           if (_recentReports.isEmpty)
-             _buildEmptyState()
+            _buildEmptyState()
           else
             ListView.builder(
               itemCount: _recentReports.length,
@@ -465,61 +517,119 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   onToggleActive: () async {
                     // --- PUBLISH / UNPUBLISH LOGIC ---
                     final docId = _recentReports[index]['id'];
-                    final bool newStatus = !(_recentReports[index]['isActive'] ?? false);
-                    final String newStatusLabel = newStatus ? 'Published' : 'Draft';
+                    final bool currentIsActive =
+                        _recentReports[index]['isActive'] ?? false;
+                    final bool newIsActive = !currentIsActive;
+
+                    String newStatusLabel;
+                    String revertMessage;
+                    Map<String, dynamic> updateData = {};
+
+                    if (newIsActive) {
+                      // Publishing: save current status and set to Published
+                      final currentStatus =
+                          _recentReports[index]['status'] ?? 'Draft';
+                      newStatusLabel = 'Published';
+                      revertMessage = "Published to Public";
+                      updateData = {
+                        'isActive': true,
+                        'status': 'Published',
+                        'originalStatus':
+                            currentStatus, // Store original status
+                      };
+                    } else {
+                      // Unpublishing: restore from originalStatus field
+                      try {
+                        final doc = await FirebaseFirestore.instance
+                            .collection('reports')
+                            .doc(docId)
+                            .get();
+                        final data = doc.data();
+                        // Restore from originalStatus field, fallback to Draft
+                        newStatusLabel = data?['originalStatus'] ?? 'Draft';
+                        revertMessage = "Reverted to $newStatusLabel";
+                        updateData = {
+                          'isActive': false,
+                          'status': newStatusLabel,
+                        };
+                      } catch (e) {
+                        newStatusLabel = 'Draft';
+                        revertMessage = "Reverted to Draft";
+                        updateData = {'isActive': false, 'status': 'Draft'};
+                      }
+                    }
+
+                    // Store old values for rollback
+                    final oldIsActive = _recentReports[index]['isActive'];
+                    final oldStatus = _recentReports[index]['status'];
+                    final oldVisibility = _recentReports[index]['visibility'];
 
                     // 1. Optimistic UI Update
                     setState(() {
-                      _recentReports[index]['isActive'] = newStatus;
+                      _recentReports[index]['isActive'] = newIsActive;
                       _recentReports[index]['status'] = newStatusLabel;
-                      _recentReports[index]['visibility'] = newStatus ? 'Public' : 'Team';
+                      _recentReports[index]['visibility'] = newIsActive
+                          ? 'Public'
+                          : 'Team';
                     });
 
                     try {
-                       // 2. Update Firestore
-                       await FirebaseFirestore.instance
+                      // 2. Update Firestore
+                      await FirebaseFirestore.instance
                           .collection('reports')
                           .doc(docId)
-                          .update({
-                            'isActive': newStatus,
-                            'status': newStatusLabel, // Also update string status
-                          });
-                        
-                        // 3. Refresh Dashboard Data to sync charts
-                        _fetchDashboardData(); 
+                          .update(updateData);
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(newStatus ? "Published to Public" : "Reverted to Draft"),
-                            backgroundColor: kDarkBlue,
-                            duration: const Duration(seconds: 1),
-                          )
-                        );
-                    } catch(e) {
+                      // 3. Refresh Dashboard Data to sync charts
+                      _fetchDashboardData();
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(revertMessage),
+                          backgroundColor: kDarkBlue,
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
+                    } catch (e) {
                       // Revert if error
-                       setState(() {
-                        _recentReports[index]['isActive'] = !newStatus;
+                      setState(() {
+                        _recentReports[index]['isActive'] = oldIsActive;
+                        _recentReports[index]['status'] = oldStatus;
+                        _recentReports[index]['visibility'] = oldVisibility;
                       });
                       debugPrint("Error publishing: $e");
                     }
                   },
-                  onExpand: () => setState(() => _recentReports[index]['isExpanded'] = !_recentReports[index]['isExpanded']),
-                  onEdit: () {
-                    // Pass formatted data back to create screen for editing
-                    Map<String, dynamic> editData = {
-                      'id': _recentReports[index]['id'],
-                      'reportTitle': _recentReports[index]['title'],
-                      'description': _recentReports[index]['raw_description'],
-                      'category': _recentReports[index]['type'],
-                      'status': _recentReports[index]['status'],
-                    };
-                    _showReportModal(existingData: editData);
+                  onExpand: () => setState(
+                    () => _recentReports[index]['isExpanded'] =
+                        !_recentReports[index]['isExpanded'],
+                  ),
+                  onEdit: () async {
+                    // Fetch full report data from Firebase including images
+                    try {
+                      final fullReportData = await FirebaseService.getReport(
+                        _recentReports[index]['id'],
+                      );
+                      if (fullReportData != null) {
+                        _showReportModal(existingData: fullReportData);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Failed to load report data'),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Error loading report: $e')),
+                      );
+                    }
                   },
-                  onExport: () {}, 
+                  onExport: () {},
                 ),
               ),
             ),
-          
+
           const SizedBox(height: 30),
 
           // 5. ANALYTICS (REAL DATA)
@@ -529,10 +639,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  t('analytics_graph') == 'analytics_graph' ? "Insights & Trends" : t('analytics_graph'), 
+                  t('analytics_graph') == 'analytics_graph'
+                      ? "Insights & Trends"
+                      : t('analytics_graph'),
                   style: GoogleFonts.poppins(
-                    fontSize: 18, 
-                    fontWeight: FontWeight.bold, 
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                     color: kDarkBlue,
                   ),
                 ),
@@ -545,7 +657,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               ],
             ),
           ),
-          
+
           const SizedBox(height: 80),
         ],
       ),
@@ -560,7 +672,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           children: [
             Icon(Icons.folder_off_outlined, color: Colors.grey[300], size: 50),
             const SizedBox(height: 10),
-            Text("No recent reports found", style: GoogleFonts.poppins(color: Colors.grey[500])),
+            Text(
+              "No recent reports found",
+              style: GoogleFonts.poppins(color: Colors.grey[500]),
+            ),
           ],
         ),
       ),
@@ -583,8 +698,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: kDarkBlue.withOpacity(0.3), 
-            blurRadius: 20, 
+            color: kDarkBlue.withOpacity(0.3),
+            blurRadius: 20,
             offset: const Offset(0, 10),
           ),
         ],
@@ -593,7 +708,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         children: [
           // Donut Chart
           SizedBox(
-            width: 100, height: 100,
+            width: 100,
+            height: 100,
             child: CustomPaint(
               painter: DonutChartPainter(
                 published: _statusCounts['Published'] ?? 0,
@@ -606,17 +722,17 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "${_statusCounts['Total']}", 
+                      "${_statusCounts['Total']}",
                       style: GoogleFonts.poppins(
-                        fontSize: 24, 
-                        fontWeight: FontWeight.bold, 
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                     ),
                     Text(
-                      t('total') == 'total' ? "Total" : t('total'), 
+                      t('total') == 'total' ? "Total" : t('total'),
                       style: GoogleFonts.poppins(
-                        fontSize: 10, 
+                        fontSize: 10,
                         color: Colors.white54,
                       ),
                     ),
@@ -626,20 +742,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
             ),
           ),
           const SizedBox(width: 30),
-          
+
           // Legend / Stats List
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildLegendItem(kPrimaryGreen, "Published", "${_statusCounts['Published']}"),
+                _buildLegendItem(
+                  kPrimaryGreen,
+                  "Published",
+                  "${_statusCounts['Published']}",
+                ),
                 const SizedBox(height: 10),
                 _buildLegendItem(kCyan, "Drafts", "${_statusCounts['Draft']}"),
                 const SizedBox(height: 10),
-                _buildLegendItem(kOrange, "Ongoing", "${_statusCounts['Ongoing']}"),
+                _buildLegendItem(
+                  kOrange,
+                  "Ongoing",
+                  "${_statusCounts['Ongoing']}",
+                ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );
@@ -652,25 +776,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         Row(
           children: [
             Container(
-              width: 8, height: 8, 
+              width: 8,
+              height: 8,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 10),
             Text(
-              label, 
+              label,
               style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500, 
-                fontSize: 13, 
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
                 color: Colors.white70,
               ),
             ),
           ],
         ),
         Text(
-          count, 
+          count,
           style: GoogleFonts.poppins(
-            fontWeight: FontWeight.bold, 
-            fontSize: 14, 
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
             color: Colors.white,
           ),
         ),
@@ -689,17 +814,44 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         padding: const EdgeInsets.all(24.0),
         child: Column(
           children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-               Container(width: 150, height: 30, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8))),
-               const CircleAvatar(backgroundColor: Colors.white, radius: 20),
-            ]),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 150,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const CircleAvatar(backgroundColor: Colors.white, radius: 20),
+              ],
+            ),
             const SizedBox(height: 30),
-            Container(width: double.infinity, height: 160, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30))),
+            Container(
+              width: double.infinity,
+              height: 160,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
             const SizedBox(height: 30),
-            ...List.generate(3, (index) => Padding(
-              padding: const EdgeInsets.only(bottom: 16.0),
-              child: Container(width: double.infinity, height: 100, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24))),
-            )),
+            ...List.generate(
+              3,
+              (index) => Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: Container(
+                  width: double.infinity,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -736,15 +888,15 @@ class _ReportCard extends StatelessWidget {
     Color badgeBg;
     Color badgeText;
     String statusLabel = report['status'];
-    
+
     if (statusLabel.toLowerCase() == 'published') {
-      badgeBg = const Color(0xFFE8F5E9); 
+      badgeBg = const Color(0xFFE8F5E9);
       badgeText = const Color(0xFF4CAF50);
-    } else if (statusLabel.toLowerCase() == 'draft') {
-      badgeBg = const Color(0xFFFFF4E5); 
+    } else if (statusLabel.toLowerCase() == 'ongoing') {
+      badgeBg = const Color(0xFFFFF4E5);
       badgeText = const Color(0xFFFF9800);
     } else {
-      badgeBg = Colors.grey[100]!; 
+      badgeBg = Colors.grey[100]!;
       badgeText = Colors.grey[600]!;
     }
 
@@ -757,8 +909,8 @@ class _ReportCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.08), 
-            blurRadius: 15, 
+            color: Colors.grey.withOpacity(0.08),
+            blurRadius: 15,
             offset: const Offset(0, 4),
           ),
         ],
@@ -779,12 +931,16 @@ class _ReportCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isActive ? kDarkBlue.withOpacity(0.05) : Colors.grey[50], 
+                        color: isActive
+                            ? kDarkBlue.withOpacity(0.05)
+                            : Colors.grey[50],
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
-                        (report['type'].toString().contains('Project')) ? Icons.folder_zip_rounded : Icons.insert_drive_file_rounded,
-                        color: isActive ? kDarkBlue : Colors.grey, 
+                        (report['type'].toString().contains('Project'))
+                            ? Icons.folder_zip_rounded
+                            : Icons.insert_drive_file_rounded,
+                        color: isActive ? kDarkBlue : Colors.grey,
                         size: 24,
                       ),
                     ),
@@ -794,100 +950,141 @@ class _ReportCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            report['title'], 
-                            maxLines: 1, 
-                            overflow: TextOverflow.ellipsis, 
+                            report['title'],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600, 
-                              fontSize: 15, 
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
                               color: kDarkBlue,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              Text(report['type'], style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500])),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: CircleAvatar(radius: 2, backgroundColor: Colors.grey[300]),
+                              Text(
+                                report['type'],
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: Colors.grey[500],
+                                ),
                               ),
-                              Text(report['date'], style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500])),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: CircleAvatar(
+                                  radius: 2,
+                                  backgroundColor: Colors.grey[300],
+                                ),
+                              ),
+                              Text(
+                                report['date'],
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
                             ],
                           ),
                         ],
                       ),
                     ),
                     Switch(
-                      value: isActive, onChanged: (val) => onToggleActive(),
-                      activeColor: kPrimaryGreen, 
+                      value: isActive,
+                      onChanged: (val) => onToggleActive(),
+                      activeColor: kPrimaryGreen,
                       activeTrackColor: kPrimaryGreen.withOpacity(0.2),
-                      inactiveThumbColor: Colors.grey[400], 
+                      inactiveThumbColor: Colors.grey[400],
                       inactiveTrackColor: Colors.grey[200],
-                    )
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-          
+
           // -- Expanded Detail Section --
           AnimatedSize(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
             child: isExpanded
-              ? Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFA), 
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-                    border: Border(top: BorderSide(color: Colors.grey[100]!)),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildMiniStat("Category", report['type']),
-                          _buildMiniStat("Visibility", report['visibility']),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(6)),
-                            child: Text(
-                              statusLabel.toUpperCase(), 
-                              style: GoogleFonts.poppins(
-                                fontSize: 11, 
-                                fontWeight: FontWeight.bold, 
-                                color: badgeText,
-                              ),
-                            ),
-                          )
-                        ],
+                ? Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFAFAFA),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(20),
                       ),
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: BouncyBtn(
-                              onTap: onEdit,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: kPrimaryGreen, 
-                                  borderRadius: BorderRadius.circular(10),
-                                  boxShadow: [BoxShadow(color: kPrimaryGreen.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 3))],
+                      border: Border(top: BorderSide(color: Colors.grey[100]!)),
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _buildMiniStat("Category", report['type']),
+                            _buildMiniStat("Visibility", report['visibility']),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeBg,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                statusLabel.toUpperCase(),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: badgeText,
                                 ),
-                                alignment: Alignment.center,
-                                child: Text("Edit", style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                               ),
                             ),
-                          ),
-                          // Note: Removed redundant export button if handled elsewhere or add functionality here
-                        ],
-                      )
-                    ],
-                  ),
-                )
-              : const SizedBox.shrink(),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: BouncyBtn(
+                                onTap: onEdit,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: kPrimaryGreen,
+                                    borderRadius: BorderRadius.circular(10),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: kPrimaryGreen.withOpacity(0.3),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    "Edit",
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Note: Removed redundant export button if handled elsewhere or add functionality here
+                          ],
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -898,9 +1095,23 @@ class _ReportCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.poppins(fontSize: 10, color: Colors.grey[500], fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 10,
+            color: Colors.grey[500],
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: GoogleFonts.poppins(fontSize: 13, color: kDarkBlue, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: kDarkBlue,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -939,7 +1150,9 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
 
     // Find max value to normalize bar height
     int maxVal = 1;
-    for (var m in widget.monthlyCounts.values) { if(m > maxVal) maxVal = m; }
+    for (var m in widget.monthlyCounts.values) {
+      if (m > maxVal) maxVal = m;
+    }
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -949,8 +1162,8 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.08), 
-            blurRadius: 15, 
+            color: Colors.grey.withOpacity(0.08),
+            blurRadius: 15,
             offset: const Offset(0, 4),
           ),
         ],
@@ -967,24 +1180,49 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: kPrimaryGreen.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.bar_chart_rounded, color: kPrimaryGreen, size: 24),
+                    decoration: BoxDecoration(
+                      color: kPrimaryGreen.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.bar_chart_rounded,
+                      color: kPrimaryGreen,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 15),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("View Analytics", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15, color: kDarkBlue)),
-                      Text("Reports insights & trends", style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        "View Analytics",
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: kDarkBlue,
+                        ),
+                      ),
+                      Text(
+                        "Reports insights & trends",
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
                     ],
                   ),
                   const Spacer(),
-                  Icon(_isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: Colors.grey),
+                  Icon(
+                    _isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: Colors.grey,
+                  ),
                 ],
               ),
             ),
           ),
-          
+
           // Expanded Content
           AnimatedSize(
             duration: const Duration(milliseconds: 300),
@@ -997,10 +1235,17 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                       children: [
                         const Divider(height: 1, color: Color(0xFFF0F0F0)),
                         const SizedBox(height: 24),
-                        
-                        Text("Reports Created (Current Year)", style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: kDarkBlue)),
+
+                        Text(
+                          "Reports Created (Current Year)",
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: kDarkBlue,
+                          ),
+                        ),
                         const SizedBox(height: 20),
-                        
+
                         SizedBox(
                           height: 140,
                           child: Row(
@@ -1011,32 +1256,61 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                               double factor = data['val'] / maxVal;
                               // Ensure extremely small values still show a tiny bar
                               if (data['val'] > 0 && factor < 0.1) factor = 0.1;
-                              
-                              Color barColor = factor > 0.6 ? kPrimaryGreen : (factor > 0.3 ? kCyan : kYellow);
-                              
-                              return _buildBar(factor, barColor, data['label'], data['val']);
+
+                              Color barColor = factor > 0.6
+                                  ? kPrimaryGreen
+                                  : (factor > 0.3 ? kCyan : kYellow);
+
+                              return _buildBar(
+                                factor,
+                                barColor,
+                                data['label'],
+                                data['val'],
+                              );
                             }).toList(),
                           ),
                         ),
-                        
+
                         const SizedBox(height: 30),
-                        
-                        Text("Reports by Category", style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: kDarkBlue)),
+
+                        Text(
+                          "Reports by Category",
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: kDarkBlue,
+                          ),
+                        ),
                         const SizedBox(height: 16),
-                        
+
                         // Dynamically build category progress rows
                         if (widget.categoryCounts.isEmpty)
-                           Text("No data available", style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey)),
-                        
-                        ...widget.categoryCounts.entries.map((entry) {
-                           double progress = entry.value / widget.totalReports;
-                           Color color = kPrimaryGreen;
-                           if (entry.key.contains('Project')) color = kPrimaryGreen;
-                           else if (entry.key.contains('Event')) color = kYellow;
-                           else if (entry.key.contains('Progress')) color = kCyan;
-                           else color = kOrange;
+                          Text(
+                            "No data available",
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
 
-                           return _buildProgressRow(entry.key, "${entry.value}", progress, color);
+                        ...widget.categoryCounts.entries.map((entry) {
+                          double progress = entry.value / widget.totalReports;
+                          Color color = kPrimaryGreen;
+                          if (entry.key.contains('Project'))
+                            color = kPrimaryGreen;
+                          else if (entry.key.contains('Event'))
+                            color = kYellow;
+                          else if (entry.key.contains('Progress'))
+                            color = kCyan;
+                          else
+                            color = kOrange;
+
+                          return _buildProgressRow(
+                            entry.key,
+                            "${entry.value}",
+                            progress,
+                            color,
+                          );
                         }),
                       ],
                     ),
@@ -1057,30 +1331,65 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             if (value > 0)
-            Text("$value", style: GoogleFonts.poppins(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
+              Text(
+                "$value",
+                style: GoogleFonts.poppins(
+                  fontSize: 9,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             const SizedBox(height: 4),
             Container(
-              width: 12, 
+              width: 12,
               height: max(4, 100 * val), // Min height 4
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(6),
+              ),
             ),
             const SizedBox(height: 8),
-            Text(month, style: GoogleFonts.poppins(fontSize: 10, color: Colors.grey)),
+            Text(
+              month,
+              style: GoogleFonts.poppins(fontSize: 10, color: Colors.grey),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget _buildProgressRow(String label, String value, double progress, Color color) {
+  Widget _buildProgressRow(
+    String label,
+    String value,
+    double progress,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Column(
         children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(label, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[700])),
-              Text(value, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.bold, color: kDarkBlue)),
-          ]),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[700],
+                ),
+              ),
+              Text(
+                value,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: kDarkBlue,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -1088,13 +1397,13 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
               duration: const Duration(milliseconds: 800),
               tween: Tween(begin: 0, end: progress),
               builder: (ctx, val, _) => LinearProgressIndicator(
-                value: val, 
-                backgroundColor: Colors.grey[100], 
-                color: color, 
+                value: val,
+                backgroundColor: Colors.grey[100],
+                color: color,
                 minHeight: 6,
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -1112,26 +1421,40 @@ class BouncyBtn extends StatefulWidget {
   @override
   State<BouncyBtn> createState() => _BouncyBtnState();
 }
-class _BouncyBtnState extends State<BouncyBtn> with SingleTickerProviderStateMixin {
+
+class _BouncyBtnState extends State<BouncyBtn>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   @override
   void initState() {
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 100), lowerBound: 0.0, upperBound: 0.1)..addListener(() { setState(() {}); });
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 100),
+          lowerBound: 0.0,
+          upperBound: 0.1,
+        )..addListener(() {
+          setState(() {});
+        });
     super.initState();
   }
-  @override 
-  void dispose() { _controller.dispose(); super.dispose(); }
-  
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) { _controller.reverse(); widget.onTap(); },
+      onTapUp: (_) {
+        _controller.reverse();
+        widget.onTap();
+      },
       onTapCancel: () => _controller.reverse(),
-      child: Transform.scale(
-        scale: 1 - _controller.value,
-        child: widget.child,
-      ),
+      child: Transform.scale(scale: 1 - _controller.value, child: widget.child),
     );
   }
 }
@@ -1146,11 +1469,14 @@ class FadeInSlide extends StatelessWidget {
     return TweenAnimationBuilder(
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutQuart, 
+      curve: Curves.easeOutQuart,
       builder: (context, value, child) {
         double delayedValue = (value - (delay * 0.1)).clamp(0.0, 1.0);
-        delayedValue = (delayedValue * (1 / (1 - (delay * 0.1)))).clamp(0.0, 1.0);
-        
+        delayedValue = (delayedValue * (1 / (1 - (delay * 0.1)))).clamp(
+          0.0,
+          1.0,
+        );
+
         return Opacity(
           opacity: delayedValue,
           child: Transform.translate(
@@ -1181,9 +1507,12 @@ class DonutChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 12.0..strokeCap = StrokeCap.round;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12.0
+      ..strokeCap = StrokeCap.round;
     final rect = Rect.fromCircle(center: center, radius: size.width / 2 - 6);
-    
+
     // Ratios
     if (total == 0) {
       paint.color = Colors.grey[200]!;
@@ -1199,19 +1528,22 @@ class DonutChartPainter extends CustomPainter {
     paint.color = kPrimaryGreen;
     double startAngle = -pi / 2;
     double sweepAngle = 2 * pi * pubRatio;
-    if (pubRatio > 0) canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
+    if (pubRatio > 0)
+      canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
 
     // Draw Draft (Cyan)
     paint.color = kCyan;
     startAngle += sweepAngle;
     sweepAngle = 2 * pi * draftRatio;
-    if (draftRatio > 0) canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
+    if (draftRatio > 0)
+      canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
 
     // Draw Ongoing (Orange)
     paint.color = kOrange;
     startAngle += sweepAngle;
     sweepAngle = 2 * pi * ongoingRatio;
-    if (ongoingRatio > 0) canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
+    if (ongoingRatio > 0)
+      canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
   }
 
   @override
