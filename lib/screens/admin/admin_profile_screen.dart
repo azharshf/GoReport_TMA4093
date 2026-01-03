@@ -84,14 +84,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to load profile: $e'),
-            backgroundColor: kRedLogout,
-          ),
-        );
+        _showSnackBar('Failed to load profile: $e', kRedLogout);
       }
     }
+  }
+
+  void _showSnackBar(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: GoogleFonts.poppins(color: kWhite)),
+        backgroundColor: color,
+      ),
+    );
   }
 
   Future<void> _pickImage() async {
@@ -103,10 +107,166 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to pick image: $e"), backgroundColor: kRedLogout),
-      );
+      _showSnackBar("Failed to pick image: $e", kRedLogout);
     }
+  }
+
+  // --- CHANGE PASSWORD DIALOG ---
+  void _showChangePasswordDialog() {
+    final currentPassController = TextEditingController();
+    final newPassController = TextEditingController();
+    final confirmPassController = TextEditingController();
+   
+    bool isLoading = false;
+    bool isObscureCurrent = true;
+    bool isObscureNew = true;
+    bool isObscureConfirm = true;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            backgroundColor: Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: Colors.blue[50], shape: BoxShape.circle),
+                    child: const Icon(Icons.lock_clock_outlined, color: kDarkBlue, size: 32),
+                  ),
+                  const SizedBox(height: 20),
+                  Text("Change Password", style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                  const SizedBox(height: 20),
+
+                  _buildDialogTextField(
+                    controller: currentPassController,
+                    hint: "Current Password",
+                    isObscure: isObscureCurrent,
+                    onToggle: () => setDialogState(() => isObscureCurrent = !isObscureCurrent)
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildDialogTextField(
+                    controller: newPassController,
+                    hint: "New Password",
+                    isObscure: isObscureNew,
+                    onToggle: () => setDialogState(() => isObscureNew = !isObscureNew)
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildDialogTextField(
+                    controller: confirmPassController,
+                    hint: "Confirm New Password",
+                    isObscure: isObscureConfirm,
+                    onToggle: () => setDialogState(() => isObscureConfirm = !isObscureConfirm)
+                  ),
+                 
+                  const SizedBox(height: 24),
+                 
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: isLoading ? null : () => Navigator.pop(context),
+                          child: Text("Cancel", style: GoogleFonts.poppins(color: Colors.grey[600], fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : () async {
+                            if (newPassController.text != confirmPassController.text) {
+                              _showSnackBar("New passwords do not match", kRedLogout);
+                              return;
+                            }
+                            if (newPassController.text.length < 6) {
+                              _showSnackBar("Password must be at least 6 characters", kRedLogout);
+                              return;
+                            }
+                            if (currentPassController.text.isEmpty) {
+                              _showSnackBar("Please enter your current password", kRedLogout);
+                              return;
+                            }
+
+                            setDialogState(() => isLoading = true);
+
+                            try {
+                              User? user = FirebaseAuth.instance.currentUser;
+                              if (user != null && user.email != null) {
+                                AuthCredential credential = EmailAuthProvider.credential(
+                                  email: user.email!,
+                                  password: currentPassController.text,
+                                );
+                                await user.reauthenticateWithCredential(credential);
+                                await user.updatePassword(newPassController.text);
+
+                                if (mounted) {
+                                  Navigator.pop(context);
+                                  _showSnackBar("Password updated successfully!", primaryGreen);
+                                }
+                              } else {
+                                _showSnackBar("Error: No active user found", kRedLogout);
+                              }
+                            } on FirebaseAuthException catch (e) {
+                              String err = "Update failed";
+                              if (e.code == 'wrong-password') err = "Current password is incorrect";
+                              if (e.code == 'weak-password') err = "New password is too weak";
+                              _showSnackBar(err, kRedLogout);
+                            } catch (e) {
+                              _showSnackBar("An error occurred. Please try again.", kRedLogout);
+                            } finally {
+                              if (mounted) setDialogState(() => isLoading = false);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: kDarkBlue,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: isLoading
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : Text("Update", style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ],
+                  )
+                ],
+              ),
+            ),
+          );
+        }
+      ),
+    );
+  }
+
+  Widget _buildDialogTextField({required TextEditingController controller, required String hint, required bool isObscure, required VoidCallback onToggle}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: controller,
+        obscureText: isObscure,
+        style: GoogleFonts.poppins(color: kDarkBlue),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 13),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          suffixIcon: IconButton(
+            icon: Icon(isObscure ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: Colors.grey[400], size: 20),
+            onPressed: onToggle,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -162,6 +322,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         _buildDivider(),
                         _buildMenuItem(
+                          icon: Icons.lock_clock_outlined,
+                          text: "Change Password",
+                          subtitle: "Update security credentials",
+                          onTap: _showChangePasswordDialog,
+                        ),
+                        _buildDivider(),
+                        _buildMenuItem(
                           icon: Icons.notifications_outlined,
                           text: "Push Notifications",
                           subtitle: _notificationsEnabled ? "On" : "Off",
@@ -208,7 +375,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildMenuItem(
                           icon: Icons.info_outline_rounded,
                           text: "About GoReport",
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AboutScreen())),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
                         ),
                         _buildDivider(),
                         _buildMenuItem(
@@ -567,53 +734,474 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 // ==========================================
-//   NEW SCREEN: ABOUT GOREPORT
+//   IMPROVED ABOUT GOREPORT SCREEN
 // ==========================================
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final List<FeatureItem> features = [
+      FeatureItem(
+        icon: Icons.auto_graph_rounded,
+        title: "Advanced Analytics",
+        description: "Real-time insights and data visualization",
+        color: primaryGreen,
+      ),
+      FeatureItem(
+        icon: Icons.schedule_rounded,
+        title: "Smart Scheduling",
+        description: "Automated task and appointment management",
+        color: Color(0xFF4A6CF7),
+      ),
+      FeatureItem(
+        icon: Icons.description_rounded,
+        title: "Report Generation",
+        description: "Professional reports with customizable templates",
+        color: Color(0xFFFF9F43),
+      ),
+      FeatureItem(
+        icon: Icons.security_rounded,
+        title: "Secure & Reliable",
+        description: "End-to-end encryption for your data",
+        color: Color(0xFF6C5CE7),
+      ),
+    ];
+
+    final List<SocialLink> socialLinks = [
+      SocialLink(icon: Icons.language_rounded, label: "Website", url: "https://goreport.com"),
+      SocialLink(icon: Icons.email_rounded, label: "Email", url: "mailto:support@goreport.com"),
+      SocialLink(icon: Icons.phone_rounded, label: "Call Us", url: "tel:+12345678900"),
+    ];
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: kDarkBlue),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text("About GoReport", style: GoogleFonts.poppins(color: kDarkBlue, fontWeight: FontWeight.bold, fontSize: 18)),
+      body: CustomScrollView(
+        slivers: [
+          // App Bar
+          SliverAppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            surfaceTintColor: Colors.transparent,
+            pinned: true,
+            leading: IconButton(
+              icon: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.arrow_back_ios_new, 
+                    size: 16, color: kDarkBlue),
+              ),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text("About GoReport", 
+                style: GoogleFonts.poppins(
+                  color: kDarkBlue, 
+                  fontWeight: FontWeight.bold, 
+                  fontSize: 18
+                )),
+            centerTitle: true,
+          ),
+
+          // Main Content
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // App Logo & Version
+                  Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          primaryGreen.withOpacity(0.1),
+                          Color(0xFF4A6CF7).withOpacity(0.1),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: primaryGreen.withOpacity(0.1),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.auto_graph_rounded,
+                            size: 50,
+                            color: kDarkBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // App Name
+                  Text("GoReport", 
+                      style: GoogleFonts.poppins(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: kDarkBlue,
+                      )),
+                  
+                  // Version with badge
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: primaryGreen.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_rounded, 
+                            color: primaryGreen, size: 14),
+                        const SizedBox(width: 6),
+                        Text("Version 1.0.4 • Latest", 
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: primaryGreen,
+                            )),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+
+                  // App Description
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: kLightBg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.grey[100]!),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          "Our Mission",
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: kDarkBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          "GoReport is a comprehensive management platform designed to streamline administrative tasks, provide real-time scheduling monitoring, and generate professional reports for efficient workflow optimization.",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Colors.grey[700],
+                            height: 1.7,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+
+                  // Key Features Section
+                  Text("Key Features",
+                      style: GoogleFonts.poppins(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: kDarkBlue,
+                      )),
+                  const SizedBox(height: 20),
+
+                  // Features Grid
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      childAspectRatio: 1.1,
+                    ),
+                    itemCount: features.length,
+                    itemBuilder: (context, index) {
+                      final feature = features[index];
+                      return _buildFeatureCard(feature);
+                    },
+                  ),
+                  const SizedBox(height: 40),
+
+                  // Team & Contact Section
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          kDarkBlue.withOpacity(0.05),
+                          Colors.white,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      children: [
+                        Text("Get in Touch",
+                            style: GoogleFonts.poppins(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: kDarkBlue,
+                            )),
+                        const SizedBox(height: 16),
+                        Text(
+                          "Have questions or feedback? We'd love to hear from you.",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        
+                        // Social Links
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: socialLinks.map((link) {
+                            return _buildSocialLink(link);
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+
+                  // Company Info
+                  Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.location_on_rounded, 
+                              size: 14, color: Colors.grey[400]),
+                          const SizedBox(width: 6),
+                          Text("San Francisco, CA",
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: Colors.grey[400],
+                              )),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text("© 2024 GoReport Inc. All rights reserved.",
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: Colors.grey[400],
+                          )),
+                      const SizedBox(height: 20),
+                      
+                      // App Store Badges (Optional)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _buildStoreBadge(
+                            icon: Icons.apple_rounded,
+                            label: "App Store",
+                            color: kDarkBlue,
+                          ),
+                          const SizedBox(width: 12),
+                          _buildStoreBadge(
+                            icon: Icons.android_rounded,
+                            label: "Google Play",
+                            color: kDarkBlue,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
+    );
+  }
+
+  Widget _buildFeatureCard(FeatureItem feature) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(color: Colors.grey[100]!),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: feature.color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(feature.icon, color: feature.color, size: 24),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            feature.title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: kDarkBlue,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            feature.description,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: Colors.grey[600],
+              height: 1.4,
+            ),
+            maxLines: 2,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSocialLink(SocialLink link) {
+    return InkWell(
+      onTap: () {
+        // Handle social link tap
+        // Could use url_launcher package here
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 20),
-            Container(
-              width: 100, height: 100,
-              decoration: BoxDecoration(color: primaryGreen.withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
-              child: const Icon(Icons.auto_graph_rounded, size: 50, color: kDarkBlue),
-            ),
-            const SizedBox(height: 20),
-            Text("GoReport App", style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold, color: kDarkBlue)),
-            Text("Version 1.0.4", style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey)),
-            const SizedBox(height: 40),
+            Icon(link.icon, size: 20, color: kDarkBlue),
+            const SizedBox(height: 6),
             Text(
-              "GoReport is a comprehensive management tool designed to streamline administrative tasks, schedule monitoring, and report generation for efficient workflow.",
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 15, color: Colors.grey[700], height: 1.6),
+              link.label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: kDarkBlue,
+              ),
             ),
-            const Spacer(),
-            Text("© 2024 GoReport Inc.", style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[400])),
-            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildStoreBadge({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.1)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Supporting Data Classes
+class FeatureItem {
+  final IconData icon;
+  final String title;
+  final String description;
+  final Color color;
+
+  FeatureItem({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.color,
+  });
+}
+
+class SocialLink {
+  final IconData icon;
+  final String label;
+  final String url;
+
+  SocialLink({
+    required this.icon,
+    required this.label,
+    required this.url,
+  });
 }
 
 // --- ANIMATION HELPER ---

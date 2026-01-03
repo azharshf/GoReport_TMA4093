@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../services/language_service.dart';
 
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
@@ -24,7 +23,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (_messages.isEmpty) {
        _messages.add({
          'role': 'ai', 
-         'text': "Hello! I'm your GoReport AI assistant. How can I help you today?"
+         'text': "Hello! I'm your GoReport assistant. Ask me about creating reports, syncing, or account settings."
        });
     }
   }
@@ -41,21 +40,39 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
   }
 
+  // Simple simulated AI logic
+  String _getSimulatedResponse(String input) {
+    final text = input.toLowerCase();
+    if (text.contains("sync")) {
+      return "For sync issues, try pulling down on the dashboard to force a refresh. Ensure your internet connection is stable.";
+    } else if (text.contains("password") || text.contains("reset")) {
+      return "You can change your password in Settings > Security. If you forgot it, use the 'Forgot Password' link on the login screen.";
+    } else if (text.contains("report") || text.contains("create")) {
+      return "To create a report, tap the Green (+) button on the main dashboard and select a template.";
+    } else if (text.contains("hello") || text.contains("hi")) {
+      return "Hi there! How can I help you today?";
+    } else {
+      return "I see. I'm not sure about that specific detail yet, but you can contact our human support team via the 'Contact Us' button.";
+    }
+  }
+
   void _sendMessage() {
     if (_controller.text.trim().isEmpty) return;
     
+    final userText = _controller.text;
     setState(() {
-      _messages.add({'role': 'user', 'text': _controller.text});
+      _messages.add({'role': 'user', 'text': userText});
     });
     _controller.clear();
     _scrollToBottom();
 
+    // Simulate network delay
     Future.delayed(const Duration(milliseconds: 1000), () {
       if (mounted) {
         setState(() {
           _messages.add({
             'role': 'ai', 
-            'text': "I am a demo AI. I am still learning, but I can help you navigate the app!"
+            'text': _getSimulatedResponse(userText)
           });
         });
         _scrollToBottom();
