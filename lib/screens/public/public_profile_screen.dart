@@ -81,7 +81,6 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       // 1. Fetch User's Reports (for total count)
       QuerySnapshot myReportsSnapshot = await FirebaseFirestore.instance
           .collection('reports')
-          .where('reportAuthor', isEqualTo: _name)
           .get();
 
       int total = 0;
