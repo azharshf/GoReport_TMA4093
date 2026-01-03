@@ -1115,7 +1115,7 @@ class AboutScreen extends StatelessWidget {
     final List<SocialLink> socialLinks = [
       SocialLink(icon: Icons.language_rounded, label: "Website", url: "https://goreport.com"),
       SocialLink(icon: Icons.email_rounded, label: "Email", url: "mailto:support@goreport.com"),
-      SocialLink(icon: Icons.phone_rounded, label: "Call Us", url: "tel:+12345678900"),
+      SocialLink(icon: Icons.phone_rounded, label: "Call Us", url: "tel:+60 18-123 4567"),
     ];
 
     return Scaffold(
@@ -1354,7 +1354,7 @@ class AboutScreen extends StatelessWidget {
                           Icon(Icons.location_on_rounded, 
                               size: 14, color: Colors.grey[400]),
                           const SizedBox(width: 6),
-                          Text("San Francisco, CA",
+                          Text("Universiti Malaysia Sarawak, Malaysia",
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: Colors.grey[400],
@@ -1362,7 +1362,7 @@ class AboutScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text("© 2024 GoReport Inc. All rights reserved.",
+                      Text("© 2025 GoReport Inc. All rights reserved.",
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: Colors.grey[400],
