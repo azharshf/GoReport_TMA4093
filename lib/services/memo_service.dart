@@ -1,4 +1,5 @@
 import 'package:firebase_database/firebase_database.dart';
+import 'notification_service.dart';
 
 class MemoService {
   static final DatabaseReference _database = FirebaseDatabase.instance.ref();
@@ -23,6 +24,17 @@ class MemoService {
         'message': message,
         'timestamp': ServerValue.timestamp,
       });
+
+      // Create notification for new memo
+      try {
+        await NotificationService.notifyNewMemo(
+          memoId: memoRef.key ?? reportId,
+          sender: userName,
+          message: message,
+        );
+      } catch (e) {
+        print('Failed to create memo notification: $e');
+      }
     } catch (e) {
       throw Exception('Failed to send memo: $e');
     }

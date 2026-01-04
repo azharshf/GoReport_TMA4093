@@ -8,6 +8,7 @@ import 'dart:async';
 import '../common/change_language_screen.dart';
 import '../../services/language_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/notification_service.dart';
 
 const Color primaryGreen = Color(0xFF67E83D);
 const Color kDarkBlue = Color(0xFF1E1E2C);
@@ -19,7 +20,36 @@ class ProgramFirestoreService {
 
   // 1. CREATE
   Future<void> addProgram(Map<String, dynamic> data) async {
-    await _programsCollection.add(data);
+    // Parse the date to DateTime (handle both string and Timestamp)
+    DateTime programDate;
+    if (data['date'] is Timestamp) {
+      programDate = (data['date'] as Timestamp).toDate();
+    } else if (data['date'] is String) {
+      try {
+        programDate = DateTime.parse(data['date']);
+      } catch (e) {
+        programDate = DateTime.now();
+      }
+    } else {
+      programDate = DateTime.now();
+    }
+
+    // Store as Timestamp for Firestore
+    data['date'] = Timestamp.fromDate(programDate);
+
+    final docRef = await _programsCollection.add(data);
+
+    // Create notification for new program
+    try {
+      await NotificationService.notifyNewProgram(
+        programId: docRef.id,
+        programName: data['title'] ?? 'New Program',
+        programDate: programDate,
+        location: data['description'] ?? 'See program details',
+      );
+    } catch (e) {
+      print('Failed to create program notification: $e');
+    }
   }
 
   // 2. READ (Stream)
@@ -30,6 +60,25 @@ class ProgramFirestoreService {
 
   // 3. UPDATE
   Future<void> updateProgram(String id, Map<String, dynamic> data) async {
+    // Parse the date to DateTime (handle both string and Timestamp)
+    if (data.containsKey('date')) {
+      DateTime programDate;
+      if (data['date'] is Timestamp) {
+        programDate = (data['date'] as Timestamp).toDate();
+      } else if (data['date'] is String) {
+        try {
+          programDate = DateTime.parse(data['date']);
+        } catch (e) {
+          programDate = DateTime.now();
+        }
+      } else {
+        programDate = DateTime.now();
+      }
+
+      // Store as Timestamp for Firestore
+      data['date'] = Timestamp.fromDate(programDate);
+    }
+
     await _programsCollection.doc(id).update(data);
   }
 
@@ -488,9 +537,18 @@ class __CreateProgramSheetState extends State<_CreateProgramSheet> {
     final now = DateTime.now();
 
     _titleController = TextEditingController(text: data?['title'] ?? '');
-    _dateController = TextEditingController(
-      text: data?['date'] ?? DateFormat('yyyy-MM-dd').format(now),
-    );
+
+    // Handle date - convert Timestamp to string if needed
+    String dateText;
+    if (data?['date'] is Timestamp) {
+      dateText = DateFormat(
+        'yyyy-MM-dd',
+      ).format((data!['date'] as Timestamp).toDate());
+    } else {
+      dateText = data?['date'] ?? DateFormat('yyyy-MM-dd').format(now);
+    }
+    _dateController = TextEditingController(text: dateText);
+
     _timeController = TextEditingController(
       text: data?['time'] ?? DateFormat('hh:mm a').format(now),
     );
@@ -833,6 +891,20 @@ class _ProgramCard extends StatefulWidget {
 class _ProgramCardState extends State<_ProgramCard> {
   bool _isExpanded = false;
 
+  String _formatDate(dynamic date) {
+    if (date is Timestamp) {
+      return DateFormat('MMM dd, yyyy').format(date.toDate());
+    } else if (date is String) {
+      try {
+        final parsedDate = DateTime.parse(date);
+        return DateFormat('MMM dd, yyyy').format(parsedDate);
+      } catch (e) {
+        return date.toString();
+      }
+    }
+    return date.toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final statusText = widget.program['status'];
@@ -903,7 +975,7 @@ class _ProgramCardState extends State<_ProgramCard> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${widget.program['date']} • ${widget.program['time']}',
+                            '${_formatDate(widget.program['date'])} • ${widget.program['time']}',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               color: Colors.grey[500],

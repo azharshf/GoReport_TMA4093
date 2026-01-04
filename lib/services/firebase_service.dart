@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'notification_service.dart';
 
 class FirebaseService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -30,6 +31,19 @@ class FirebaseService {
       };
 
       final docRef = await _firestore.collection(_collection).add(reportData);
+
+      // Create notification for new report
+      try {
+        await NotificationService.notifyNewReport(
+          reportId: docRef.id,
+          reportTitle: reportTitle,
+          author: reportAuthor ?? 'Admin',
+          category: category ?? 'General Report',
+        );
+      } catch (e) {
+        print('Failed to create notification: $e');
+      }
+
       return docRef.id;
     } catch (e) {
       throw Exception('Failed to save report: $e');
