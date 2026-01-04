@@ -10,36 +10,45 @@ void main() async {
   // 1. Ensure Flutter bindings are initialized (Required for async code in main)
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Initialize Firebase only if not already initialized
+  // 2. Initialize Firebase (fast, non-blocking)
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    print('Firebase initialized');
+  } catch (e) {
+    print('Firebase initialization error: $e');
+  }
 
-    // 3. CRITICAL: Explicitly set the correct database URL for asia-southeast1 region
+  // 3. Load language preference (fast)
+  await languageNotifier.loadLanguage();
+
+  // 4. Start the app immediately
+  runApp(const MyApp());
+
+  // 5. Configure Firebase Database in background (non-blocking)
+  _configureFirebaseDatabase();
+}
+
+// Configure Firebase Database after app starts to avoid blocking startup
+void _configureFirebaseDatabase() {
+  try {
     final databaseURL =
         'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app';
-    print('Setting Firebase Database URL to: $databaseURL');
 
-    // Get the database instance with the correct URL
     final database = FirebaseDatabase.instanceFor(
       app: Firebase.app(),
       databaseURL: databaseURL,
     );
 
-    // Configure database for mobile
+    // These operations can be slow on first launch, so run after app starts
     database.setPersistenceEnabled(true);
-    database.setLoggingEnabled(true);
+    database.setLoggingEnabled(false); // Disable logging for better performance
 
-    print('Firebase Database configured successfully for asia-southeast1');
+    print('Firebase Database configured for asia-southeast1');
   } catch (e) {
-    print('Firebase initialization error: $e');
+    print('Database configuration error: $e');
   }
-
-  // 4. Load the saved language preference from phone storage
-  await languageNotifier.loadLanguage();
-
-  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
