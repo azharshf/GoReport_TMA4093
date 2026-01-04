@@ -1,9 +1,10 @@
-import 'dart:io'; // Required for File handling
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as path;
 
 // --- AUTH & SCREENS IMPORTS ---
 import '../auth/login_screen.dart';
@@ -11,6 +12,10 @@ import '../../help_center/help_center_screen.dart';
 import '../../data_security_screen.dart';
 import '../common/change_language_screen.dart';
 import '../../services/language_service.dart';
+
+// --- FIREBASE IMPORTS ---
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // --- UNIFIED COLORS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -33,13 +38,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _userPhone = "+60 12-345 6789";
   bool _notificationsEnabled = true;
   bool _isLoading = true;
-
-
+  File? _profileImage;
+  final ImagePicker _picker = ImagePicker();
+  final User? currentUser = FirebaseAuth.instance.currentUser;
 
   @override
   void initState() {
     super.initState();
     _fetchAdminData();
+    _loadSavedImage();
+  }
+
+  // --- LOAD SAVED IMAGE ---
+  Future<void> _loadSavedImage() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? imagePath = prefs.getString('adminImagePath');
+    if (imagePath != null && File(imagePath).existsSync()) {
+      setState(() {
+        _profileImage = File(imagePath);
+      });
+    }
   }
 
   Future<void> _fetchAdminData() async {
@@ -58,6 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           setState(() {
             _userName = data?['fullName'] ?? data?['name'] ?? 'Admin User';
             _userEmail = data?['email'] ?? user.email ?? 'No email';
+            _userPhone = data?['phone'] ?? '+60 12-345 6789';
             _isLoading = false;
           });
         } else {
@@ -96,7 +115,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // --- IMAGE PICKER ---
+  Future<void> _pickImage() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+      );
+      if (pickedFile != null) {
+        final directory = await getApplicationDocumentsDirectory();
+        final String fileName = 'admin_profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final String newPath = path.join(directory.path, fileName);
+        final File localImage = await File(pickedFile.path).copy(newPath);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('adminImagePath', newPath);
 
+        setState(() {
+          _profileImage = localImage;
+        });
+        if (mounted) _showSnackBar('Profile picture updated!', primaryGreen);
+      }
+    } catch (e) {
+      _showSnackBar('Failed to update image', kRedLogout);
+    }
+  }
+
+  // --- SAVE PROFILE DATA TO FIRESTORE ---
+  Future<void> _saveProfileData(
+    String newName,
+    String newEmail,
+    String newPhone,
+  ) async {
+    if (currentUser != null) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(currentUser!.uid)
+            .update({
+              'fullName': newName,
+              'email': newEmail,
+              'phone': newPhone,
+            });
+
+        if (mounted) _showSnackBar('Profile updated!', primaryGreen);
+      } catch (e) {
+        _showSnackBar('Failed to save online', kRedLogout);
+      }
+    }
+  }
 
   // --- CHANGE PASSWORD DIALOG ---
   void _showChangePasswordDialog() {
@@ -305,7 +370,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           icon: Icons.person_outline_rounded,
                           text: "Edit Profile",
                           subtitle: "Name, Email, Phone, Photo",
-                          onTap: () => _showEditProfileSheet(context),
+                          onTap: () => _showEditProfileSheet(),
                         ),
                         _buildDivider(),
                         _buildMenuItem(
@@ -411,7 +476,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 FadeInSlide(
                   delay: 0.4,
                   child: Text(
-                    "Version 1.0.4 • GoReport",
+                    "Version 1.0.4 • GoReport Admin",
                     style: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 12),
                   ),
                 ),
@@ -427,6 +492,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- WIDGETS ---
 
   Widget _buildProfileHeader() {
+    // Load saved image on build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadSavedImage();
+    });
+
     return Column(
       children: [
         Stack(
@@ -440,10 +510,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
                   ]
               ),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 55,
-                backgroundColor: Color(0xFFEEEEEE),
-                child: Icon(Icons.person, size: 50, color: Colors.grey),
+                backgroundColor: Colors.grey[200],
+                backgroundImage: _profileImage != null
+                    ? FileImage(_profileImage!) as ImageProvider
+                    : null,
+                child: _profileImage == null
+                    ? const Icon(Icons.person, size: 50, color: Colors.grey)
+                    : null,
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: primaryGreen,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    size: 18,
+                    color: kDarkBlue,
+                  ),
+                ),
               ),
             ),
           ],
@@ -556,7 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // --- EDIT PROFILE SHEET ---
-  void _showEditProfileSheet(BuildContext context) {
+  void _showEditProfileSheet() {
     final nameController = TextEditingController(text: _userName);
     final emailController = TextEditingController(text: _userEmail);
     final phoneController = TextEditingController(text: _userPhone);
@@ -586,11 +681,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 20),
 
                   // Image Picker in Modal
-                  const Center(
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Color(0xFFEEEEEE),
-                      child: Icon(Icons.person, size: 40, color: Colors.grey),
+                  Center(
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: Colors.grey[200],
+                          backgroundImage: _profileImage != null
+                              ? FileImage(_profileImage!) as ImageProvider
+                              : null,
+                          child: _profileImage == null
+                              ? const Icon(Icons.person, size: 40, color: Colors.grey)
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: () async {
+                              await _pickImage();
+                              setModalState(() {});
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                color: primaryGreen,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.edit,
+                                size: 14,
+                                color: kDarkBlue,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -606,13 +732,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: double.infinity,
                     height: 55,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         setState(() {
                           _userName = nameController.text;
                           _userEmail = emailController.text;
                           _userPhone = phoneController.text;
                         });
-                        Navigator.pop(context);
+
+                        await _saveProfileData(
+                          nameController.text,
+                          emailController.text,
+                          phoneController.text,
+                        );
+
+                        if (mounted) Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: kDarkBlue,
