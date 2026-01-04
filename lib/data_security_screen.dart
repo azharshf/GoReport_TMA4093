@@ -22,26 +22,22 @@ class DataSecurityScreen extends StatelessWidget {
         final List<SecurityFeature> securityFeatures = [
           SecurityFeature(
             icon: Icons.lock_rounded, 
-            title: t('encryption_title'),
-            description: t('encryption_desc'),
+            title: t('Encryption'),
             color: kAccentBlue,
           ),
           SecurityFeature(
             icon: Icons.privacy_tip_rounded,
-            title: t('privacy_title'),
-            description: t('privacy_desc'),
+            title: t('Privacy'),
             color: kSuccessGreen,
           ),
           SecurityFeature(
             icon: Icons.cloud_off_rounded,
-            title: t('offline_storage_title'),
-            description: t('offline_storage_desc'),
+            title: t('Offline Storage'),
             color: kLimeGreen,
           ),
           SecurityFeature(
             icon: Icons.shield_rounded,
-            title: t('compliance_title'),
-            description: t('compliance_desc'),
+            title: t('Compliance'),
             color: Color(0xFFFF6B6B),
           ),
         ];
@@ -474,16 +470,6 @@ class DataSecurityScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            feature.description,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: Colors.grey[600],
-              height: 1.4,
-            ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
         ],
       ),
     );
@@ -494,13 +480,11 @@ class DataSecurityScreen extends StatelessWidget {
 class SecurityFeature {
   final IconData icon;
   final String title;
-  final String description;
   final Color color;
 
   SecurityFeature({
     required this.icon,
     required this.title,
-    required this.description,
     required this.color,
   });
 }

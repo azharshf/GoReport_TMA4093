@@ -53,11 +53,20 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   String _userName = 'User';
   String _greeting = 'Hello';
 
+  // Stream subscription for real-time updates
+  var _reportsSubscription;
+
   @override
   void initState() {
     super.initState();
     _loadUserData();
-    getReports();
+    _setupReportsListener();
+  }
+
+  @override
+  void dispose() {
+    _reportsSubscription?.cancel();
+    super.dispose();
   }
 
   // --- LOGIC: FETCH USER & GREETING ---
@@ -116,7 +125,62 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
     }
   }
 
-  // --- LOGIC: FETCH REPORTS & SYNC SAVED STATUS ---
+  // --- LOGIC: SETUP REAL-TIME LISTENER FOR REPORTS ---
+  void _setupReportsListener() {
+    // Listen to Firestore changes in real-time
+    _reportsSubscription = db
+        .collection("reports")
+        .where('status', isEqualTo: 'Published')
+        .snapshots()
+        .listen((querySnapshot) async {
+          try {
+            List<SavedReport> result = querySnapshot.docs
+                .map((doc) => SavedReport.fromMap(doc.data(), docId: doc.id))
+                .toList();
+
+            // Fetch User's Saved IDs (Persistence Check)
+            final List<String> savedIds = await _fetchUserSavedIds();
+
+            // Sync 'isSaved' status
+            for (var report in result) {
+              if (savedIds.contains(report.id)) {
+                report.isSaved = true;
+              } else {
+                report.isSaved = false;
+              }
+            }
+
+            // SORT: Latest to Previous (Descending Date)
+            result.sort((a, b) {
+              if (b.createdAt == null) return -1;
+              if (a.createdAt == null) return 1;
+              return b.createdAt!.compareTo(a.createdAt!);
+            });
+
+            // SET FIXED CATEGORIES (in specific order)
+            List<String> fixedCategories = [
+              'All',
+              'Project Report',
+              'Progress Report',
+              'Event Report',
+              'Visit Report',
+            ];
+
+            if (mounted) {
+              setState(() {
+                _allReports = result;
+                _categories = fixedCategories;
+                _isLoading = false;
+              });
+            }
+          } catch (e) {
+            debugPrint("Error processing reports snapshot: $e");
+            if (mounted) setState(() => _isLoading = false);
+          }
+        });
+  }
+
+  // --- LOGIC: FETCH REPORTS & SYNC SAVED STATUS (kept for manual refresh) ---
   Future<void> getReports() async {
     try {
       // 1. Fetch All Published Reports (only show published reports in public home)

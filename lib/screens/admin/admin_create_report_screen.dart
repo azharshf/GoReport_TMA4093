@@ -872,7 +872,7 @@ class CreateReportState extends State<CreateReport> {
             // Images with Captions Section
             if (uploadedImages.isNotEmpty) ...[
               pw.Text(
-                "Photo & Supporting Media:",
+                "Media:",
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 12,
@@ -1406,7 +1406,7 @@ class CreateReportState extends State<CreateReport> {
         Padding(
           padding: const EdgeInsets.only(top: 21, bottom: 16),
           child: SectionHeader(
-            title: "Supporting Media",
+            title: "Media",
             iconUrl:
                 "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/YZcEuTrTTz/780xnig2_expires_30_days.png",
             onAddPressed: _pickImage,

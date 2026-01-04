@@ -642,7 +642,7 @@ class _FaqDetailScreenState extends State<FaqDetailScreen> {
                 onPressed: () => _handleVote(context, false),
                 icon: const Icon(Icons.thumb_down_alt_rounded, size: 18),
                 label: Text(
-                  "Needs improvement",
+                  "Not helpful",
                   style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
                 ),
                 style: ElevatedButton.styleFrom(

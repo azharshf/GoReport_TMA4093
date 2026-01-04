@@ -1,7 +1,7 @@
 import 'dart:io'; // Required for File handling
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart'; // Required for Image Picker
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -34,9 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _notificationsEnabled = true;
   bool _isLoading = true;
 
-  // --- IMAGE PICKER STATE ---
-  File? _imageFile;
-  final ImagePicker _picker = ImagePicker();
+
 
   @override
   void initState() {
@@ -98,18 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _pickImage() async {
-    try {
-      final XFile? pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-      if (pickedFile != null) {
-        setState(() {
-          _imageFile = File(pickedFile.path);
-        });
-      }
-    } catch (e) {
-      _showSnackBar("Failed to pick image: $e", kRedLogout);
-    }
-  }
+
 
   // --- CHANGE PASSWORD DIALOG ---
   void _showChangePasswordDialog() {
@@ -453,29 +440,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
                   ]
               ),
-              child: CircleAvatar(
+              child: const CircleAvatar(
                 radius: 55,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: _imageFile != null
-                    ? FileImage(_imageFile!) as ImageProvider
-                    : const NetworkImage("https://i.pravatar.cc/300"),
+                backgroundColor: Color(0xFFEEEEEE),
+                child: Icon(Icons.person, size: 50, color: Colors.grey),
               ),
             ),
-            Positioned(
-              bottom: 0, right: 0,
-              child: GestureDetector(
-                onTap: _pickImage,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: primaryGreen,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: const Icon(Icons.camera_alt_rounded, size: 18, color: kDarkBlue),
-                ),
-              ),
-            )
           ],
         ),
         const SizedBox(height: 16),
@@ -616,31 +586,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 20),
 
                   // Image Picker in Modal
-                  Center(
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: Colors.grey[200],
-                          backgroundImage: _imageFile != null
-                              ? FileImage(_imageFile!) as ImageProvider
-                              : const NetworkImage("https://i.pravatar.cc/300"),
-                        ),
-                        Positioned(
-                          bottom: 0, right: 0,
-                          child: GestureDetector(
-                            onTap: () async {
-                              await _pickImage();
-                              setModalState(() {});
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(color: primaryGreen, shape: BoxShape.circle),
-                              child: const Icon(Icons.edit, size: 14, color: kDarkBlue),
-                            ),
-                          ),
-                        )
-                      ],
+                  const Center(
+                    child: CircleAvatar(
+                      radius: 40,
+                      backgroundColor: Color(0xFFEEEEEE),
+                      child: Icon(Icons.person, size: 40, color: Colors.grey),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -744,25 +694,21 @@ class AboutScreen extends StatelessWidget {
     final List<FeatureItem> features = [
       FeatureItem(
         icon: Icons.auto_graph_rounded,
-        title: "Advanced Analytics",
         description: "Real-time insights and data visualization",
         color: primaryGreen,
       ),
       FeatureItem(
         icon: Icons.schedule_rounded,
-        title: "Smart Scheduling",
         description: "Automated task and appointment management",
         color: Color(0xFF4A6CF7),
       ),
       FeatureItem(
         icon: Icons.description_rounded,
-        title: "Report Generation",
         description: "Professional reports with customizable templates",
         color: Color(0xFFFF9F43),
       ),
       FeatureItem(
         icon: Icons.security_rounded,
-        title: "Secure & Reliable",
         description: "End-to-end encryption for your data",
         color: Color(0xFF6C5CE7),
       ),
@@ -1010,7 +956,7 @@ class AboutScreen extends StatelessWidget {
                           Icon(Icons.location_on_rounded, 
                               size: 14, color: Colors.grey[400]),
                           const SizedBox(width: 6),
-                          Text("San Francisco, CA",
+                          Text("Lettuboost Enterprise",
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: Colors.grey[400],
@@ -1018,7 +964,7 @@ class AboutScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text("© 2024 GoReport Inc. All rights reserved.",
+                      Text("© 2026 GoReport Inc. All rights reserved.",
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: Colors.grey[400],
@@ -1082,16 +1028,6 @@ class AboutScreen extends StatelessWidget {
             child: Icon(feature.icon, color: feature.color, size: 24),
           ),
           const SizedBox(height: 12),
-          Text(
-            feature.title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: kDarkBlue,
-            ),
-          ),
-          const SizedBox(height: 6),
           Text(
             feature.description,
             textAlign: TextAlign.center,
@@ -1180,13 +1116,11 @@ class AboutScreen extends StatelessWidget {
 // Supporting Data Classes
 class FeatureItem {
   final IconData icon;
-  final String title;
   final String description;
   final Color color;
 
   FeatureItem({
     required this.icon,
-    required this.title,
     required this.description,
     required this.color,
   });

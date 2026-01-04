@@ -407,27 +407,29 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                               fontSize: 12,
                               color: Colors.white.withOpacity(0.8),
                             )),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const ContactSupportScreen())),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryGreen,
+                            foregroundColor: kDarkBlue,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.chat_outlined, size: 16),
+                          label: Text("Contact Us",
+                              style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.bold, fontSize: 14)),
+                        ),
                       ],
                     ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const ContactSupportScreen())),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryGreen,
-                      foregroundColor: kDarkBlue,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: const Icon(Icons.chat_outlined, size: 16),
-                    label: Text("Contact Us",
-                        style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.bold, fontSize: 14)),
                   ),
                 ],
               ),
@@ -576,39 +578,39 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              _showSearchResults
-                  ? "Try searching with different keywords"
-                  : "FAQs will appear here",
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Colors.grey[500],
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () {
-                _searchController.clear();
-                setState(() {
-                  _selectedCategoryIndex = 0;
-                  _filterFAQs();
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kDarkBlue,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            if (_showSearchResults) ...[
+              Text(
+                "Try searching with different keywords",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: Colors.grey[500],
+                  height: 1.5,
                 ),
               ),
-              child: Text(
-                _showSearchResults ? "Clear Search" : "Browse All",
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {
+                    _selectedCategoryIndex = 0;
+                    _filterFAQs();
+                  });
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kDarkBlue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  "Clear Search",
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

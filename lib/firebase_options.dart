@@ -2,7 +2,6 @@
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
-
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
@@ -54,7 +53,8 @@ class DefaultFirebaseOptions {
     projectId: 'goreport-efa13',
     authDomain: 'goreport-efa13.firebaseapp.com',
     storageBucket: 'goreport-efa13.firebasestorage.app',
-    databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
+    databaseURL:
+        'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -62,7 +62,9 @@ class DefaultFirebaseOptions {
     appId: '1:691286267360:android:151c822891a11630368785',
     messagingSenderId: '691286267360',
     projectId: 'goreport-efa13',
-    storageBucket: 'goreport-efa13.firebasestorage.app', databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
+    storageBucket: 'goreport-efa13.firebasestorage.app',
+    databaseURL:
+        'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -71,7 +73,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '691286267360',
     projectId: 'goreport-efa13',
     storageBucket: 'goreport-efa13.firebasestorage.app',
-    iosBundleId: 'com.example.goReport', databaseURL: 'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app'
+    iosBundleId: 'com.example.goReport',
+    databaseURL:
+        'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
-
 }

@@ -651,7 +651,7 @@ class _InternalMemoBottomSheetState extends State<InternalMemoBottomSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Admin: $_adminName • $_adminRole',
+                              '$_adminName • $_adminRole',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey[600],

@@ -900,41 +900,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                   subtitle: "Update security credentials",
                                   onTap: _showChangePasswordDialog,
                                 ),
-                                _buildDivider(),
-                                _buildMenuItem(
-                                  icon: Icons.notifications_outlined,
-                                  text: "Push Notifications",
-                                  subtitle: _notificationsEnabled
-                                      ? "On"
-                                      : "Off",
-                                  trailing: Switch(
-                                    value: _notificationsEnabled,
-                                    onChanged: (val) {
-                                      setState(
-                                        () => _notificationsEnabled = val,
-                                      );
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            val
-                                                ? "Notifications Enabled"
-                                                : "Notifications Disabled",
-                                          ),
-                                          duration: const Duration(seconds: 1),
-                                          behavior: SnackBarBehavior.floating,
-                                          backgroundColor: kDarkBlue,
-                                        ),
-                                      );
-                                    },
-                                    activeColor: kDarkBlue,
-                                    activeTrackColor: primaryGreen,
-                                    inactiveThumbColor: Colors.white,
-                                    inactiveTrackColor: Colors.grey[200],
-                                  ),
-                                  onTap: () {},
-                                ),
+
                                 _buildDivider(),
                                 _buildMenuItem(
                                   icon: Icons.upgrade_rounded,
@@ -1230,7 +1196,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.5,
+            childAspectRatio: 1.25,
             children: [
               _buildStatCard(
                 'Total Reports',
@@ -1447,25 +1413,21 @@ class AboutScreen extends StatelessWidget {
     final List<FeatureItem> features = [
       FeatureItem(
         icon: Icons.auto_graph_rounded,
-        title: "Advanced Analytics",
         description: "Real-time insights and data visualization",
         color: primaryGreen,
       ),
       FeatureItem(
         icon: Icons.schedule_rounded,
-        title: "Smart Scheduling",
         description: "Automated task and appointment management",
         color: Color(0xFF4A6CF7),
       ),
       FeatureItem(
         icon: Icons.description_rounded,
-        title: "Report Generation",
         description: "Professional reports with customizable templates",
         color: Color(0xFFFF9F43),
       ),
       FeatureItem(
         icon: Icons.security_rounded,
-        title: "Secure & Reliable",
         description: "End-to-end encryption for your data",
         color: Color(0xFF6C5CE7),
       ),
@@ -1759,7 +1721,7 @@ class AboutScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        "© 2025 GoReport Inc. All rights reserved.",
+                        "© 2026 GoReport Inc. All rights reserved.",
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: Colors.grey[400],
@@ -1824,16 +1786,6 @@ class AboutScreen extends StatelessWidget {
             child: Icon(feature.icon, color: feature.color, size: 24),
           ),
           const SizedBox(height: 12),
-          Text(
-            feature.title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: kDarkBlue,
-            ),
-          ),
-          const SizedBox(height: 6),
           Text(
             feature.description,
             textAlign: TextAlign.center,
@@ -1922,13 +1874,11 @@ class AboutScreen extends StatelessWidget {
 // Supporting Data Classes
 class FeatureItem {
   final IconData icon;
-  final String title;
   final String description;
   final Color color;
 
   FeatureItem({
     required this.icon,
-    required this.title,
     required this.description,
     required this.color,
   });

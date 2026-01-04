@@ -223,11 +223,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   }
 
   void _showReportModal({Map<String, dynamic>? existingData}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => CreateReport(existingReportData: existingData),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => CreateReport(existingReportData: existingData),
+      ),
     ).then((_) => _fetchDashboardData()); // Refresh on close
   }
 
@@ -414,7 +414,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "$_greeting, $_userName",
+                      "$_greeting",
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -422,7 +422,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       ),
                     ),
                     Text(
-                      "LettuBoost Admin",
+                      "$_userName",
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         color: Colors.grey[600],
@@ -960,32 +960,20 @@ class _ReportCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Text(
-                                report['type'],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  color: Colors.grey[500],
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                child: CircleAvatar(
-                                  radius: 2,
-                                  backgroundColor: Colors.grey[300],
-                                ),
-                              ),
-                              Text(
-                                report['date'],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  color: Colors.grey[500],
-                                ),
-                              ),
-                            ],
+                          Text(
+                            report['type'],
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            report['date'],
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                            ),
                           ),
                         ],
                       ),
@@ -1247,7 +1235,7 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                         const SizedBox(height: 20),
 
                         SizedBox(
-                          height: 140,
+                          height: 145,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             crossAxisAlignment: CrossAxisAlignment.end,

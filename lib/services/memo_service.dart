@@ -1,12 +1,20 @@
 import 'package:firebase_database/firebase_database.dart';
-import 'notification_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class MemoService {
-  static final DatabaseReference _database = FirebaseDatabase.instance.ref();
+  // Use instanceFor with explicit URL to ensure correct region
+  static final DatabaseReference _database = FirebaseDatabase.instanceFor(
+    app: Firebase.app(),
+    databaseURL:
+        'https://goreport-efa13-default-rtdb.asia-southeast1.firebasedatabase.app',
+  ).ref();
 
   // Get reference to memos for a specific report
   static DatabaseReference getReportMemosRef(String reportId) {
-    return _database.child('memos').child(reportId);
+    final ref = _database.child('memos').child(reportId);
+    // Keep this data synced locally for offline support and faster loading on mobile
+    ref.keepSynced(true);
+    return ref;
   }
 
   // Send a new memo message
@@ -24,60 +32,103 @@ class MemoService {
         'message': message,
         'timestamp': ServerValue.timestamp,
       });
-
-      // Create notification for new memo
-      try {
-        await NotificationService.notifyNewMemo(
-          memoId: memoRef.key ?? reportId,
-          sender: userName,
-          message: message,
-        );
-      } catch (e) {
-        print('Failed to create memo notification: $e');
-      }
     } catch (e) {
       throw Exception('Failed to send memo: $e');
     }
   }
 
   // Get all memos for a report as a stream (real-time updates)
-  static Stream<List<Map<String, dynamic>>> getMemosStream(String reportId) {
-    return getReportMemosRef(reportId).orderByChild('timestamp').onValue.map((
-      event,
-    ) {
-      final List<Map<String, dynamic>> memos = [];
+  static Stream<List<Map<String, dynamic>>> getMemosStream(
+    String reportId,
+  ) async* {
+    print('Starting memo stream for report: $reportId');
 
-      if (event.snapshot.value != null) {
-        final data = event.snapshot.value as Map<dynamic, dynamic>;
+    // First, try to get initial data with once() - this is more reliable on mobile
+    try {
+      print('Fetching initial memo data with once()...');
+      final initialSnapshot = await getReportMemosRef(reportId).once();
+      print('Initial data fetched successfully');
 
-        data.forEach((key, value) {
-          if (value is Map) {
-            memos.add({
-              'id': key,
-              'userName': value['userName'] ?? 'Unknown',
-              'userRole': value['userRole'] ?? 'Member',
-              'message': value['message'] ?? '',
-              'timestamp': value['timestamp'] ?? 0,
-            });
-          }
-        });
+      // Process and yield initial data
+      final initialMemos = _processSnapshot(initialSnapshot.snapshot, reportId);
+      yield initialMemos;
+      print('Initial memos yielded: ${initialMemos.length}');
+    } catch (e) {
+      print('Error fetching initial data: $e');
+      yield []; // Yield empty list on error
+    }
 
-        // Sort by timestamp (oldest first)
-        memos.sort(
-          (a, b) => (a['timestamp'] as int).compareTo(b['timestamp'] as int),
-        );
+    // Then listen for real-time updates
+    print('Setting up real-time listener...');
+    await for (final event in getReportMemosRef(reportId).onValue) {
+      print('Real-time update received');
+      try {
+        final memos = _processSnapshot(event.snapshot, reportId);
+        yield memos;
+      } catch (e) {
+        print('Error processing real-time update: $e');
       }
+    }
+  }
 
-      return memos;
-    });
+  // Helper method to process snapshot data
+  static List<Map<String, dynamic>> _processSnapshot(
+    DataSnapshot snapshot,
+    String reportId,
+  ) {
+    final List<Map<String, dynamic>> memos = [];
+
+    try {
+      if (snapshot.value != null) {
+        print('Processing snapshot data...');
+
+        if (snapshot.value is Map) {
+          final data = snapshot.value as Map<dynamic, dynamic>;
+          print('Found ${data.length} memo entries');
+
+          data.forEach((key, value) {
+            if (value is Map) {
+              // Handle timestamp safely
+              final timestamp = value['timestamp'];
+              int ts = 0;
+              if (timestamp is int) {
+                ts = timestamp;
+              } else if (timestamp is double) {
+                ts = timestamp.toInt();
+              }
+
+              memos.add({
+                'id': key,
+                'userName': value['userName'] ?? 'Unknown',
+                'userRole': value['userRole'] ?? 'Member',
+                'message': value['message'] ?? '',
+                'timestamp': ts,
+              });
+            }
+          });
+
+          // Sort by timestamp (oldest first)
+          memos.sort(
+            (a, b) => (a['timestamp'] as int).compareTo(b['timestamp'] as int),
+          );
+          print('Successfully processed ${memos.length} memos');
+        } else {
+          print('Snapshot value is not a Map: ${snapshot.value.runtimeType}');
+        }
+      } else {
+        print('No memos found for report: $reportId');
+      }
+    } catch (e) {
+      print('Error processing snapshot: $e');
+    }
+
+    return memos;
   }
 
   // Get all memos for a report (one-time fetch)
   static Future<List<Map<String, dynamic>>> getMemos(String reportId) async {
     try {
-      final snapshot = await getReportMemosRef(
-        reportId,
-      ).orderByChild('timestamp').get();
+      final snapshot = await getReportMemosRef(reportId).get();
 
       final List<Map<String, dynamic>> memos = [];
 
