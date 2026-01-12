@@ -5,10 +5,12 @@ import 'package:http/http.dart' as http;
 class AICaptionService {
   static const String _apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
   static const String _apiKey =
-      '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';
+      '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';
 
   static Future<String> generateCaption(
-      XFile imageFile, int figureNumber) async {
+    XFile imageFile,
+    int figureNumber,
+  ) async {
     try {
       final bytes = await imageFile.readAsBytes();
       final base64Image = base64Encode(bytes);
@@ -42,22 +44,23 @@ class AICaptionService {
                 {
                   'type': 'text',
                   'text':
-                  'Generate a single short caption (maximum 7 words) for this image. Only respond with the caption text, nothing else.'
+                      'Generate a single short caption (maximum 7 words) for this image. Only respond with the caption text, nothing else.',
                 },
                 {
                   'type': 'image_url',
-                  'image_url': {'url': 'data:$mimeType;base64,$base64Image'}
+                  'image_url': {'url': 'data:$mimeType;base64,$base64Image'},
                 },
               ],
-            }
+            },
           ],
         }),
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final caption =
-        data['choices'][0]['message']['content'].toString().trim();
+        final caption = data['choices'][0]['message']['content']
+            .toString()
+            .trim();
         return 'Figure $figureNumber: $caption';
       } else {
         throw Exception('API Error: ${response.statusCode} - ${response.body}');

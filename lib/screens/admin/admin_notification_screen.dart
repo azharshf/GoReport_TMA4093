@@ -3,7 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../services/language_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/firebase_service.dart';
 import '../../models/notification_model.dart';
+import 'admin_create_report_screen.dart';
+import 'admin_program_schedule.dart';
 
 // --- THEME CONSTANTS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -140,9 +143,100 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   void _handleNotificationAction(NotificationModel notification) async {
-    // Only mark as read, no navigation
+    // Mark as read
     if (!notification.isRead) {
       await NotificationService.markAsRead(notification.id);
+    }
+
+    // Navigate based on notification type
+    if (!mounted) return;
+
+    try {
+      switch (notification.type) {
+        case 'new_report':
+          await _navigateToReport(notification);
+          break;
+        case 'new_memo':
+          await _navigateToMemo(notification);
+          break;
+        case 'new_program':
+        case 'upcoming_program':
+          await _navigateToProgram(notification);
+          break;
+        default:
+          // No navigation for unknown types
+          break;
+      }
+    } catch (e) {
+      _showErrorSnackBar('Failed to open: $e');
+    }
+  }
+
+  Future<void> _navigateToReport(NotificationModel notification) async {
+    if (notification.relatedId == null) return;
+
+    try {
+      // Fetch full report data
+      final reportData = await FirebaseService.getReport(
+        notification.relatedId!,
+      );
+      if (reportData != null && mounted) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreateReport(existingReportData: reportData),
+          ),
+        );
+      } else {
+        _showErrorSnackBar('Report not found');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Failed to load report');
+    }
+  }
+
+  Future<void> _navigateToMemo(NotificationModel notification) async {
+    // Get reportId from metadata
+    final reportId = notification.metadata?['reportId'] as String?;
+    if (reportId == null || reportId.isEmpty) {
+      _showErrorSnackBar('Report information not available');
+      return;
+    }
+
+    try {
+      // Fetch full report data
+      final reportData = await FirebaseService.getReport(reportId);
+      if (reportData != null && mounted) {
+        // Navigate to report edit screen with auto-open memo
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreateReport(
+              existingReportData: reportData,
+              autoOpenMemo: true,
+            ),
+          ),
+        );
+      } else {
+        _showErrorSnackBar('Report not found');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Failed to load report');
+    }
+  }
+
+  Future<void> _navigateToProgram(NotificationModel notification) async {
+    if (mounted) {
+      // Navigate to program schedule screen with auto-open edit sheet
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ProgramSchedule(
+            enableBackButton: true,
+            autoOpenProgramId: notification.relatedId,
+          ),
+        ),
+      );
     }
   }
 
@@ -583,8 +677,8 @@ class _NotificationItem extends StatelessWidget {
         break;
       case 'program':
         typeIcon = Icons.event_rounded;
-        typeColor = primaryGreen;
-        badgeColor = primaryGreen.withOpacity(0.2);
+        typeColor = Colors.orange;
+        badgeColor = Colors.orange.withOpacity(0.2);
         break;
       case 'event':
         typeIcon = Icons.notifications_active_rounded;

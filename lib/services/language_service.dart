@@ -30,7 +30,7 @@ class AppLocalizations {
       // General
       'cancel': 'Cancel',
       'done': 'Done',
-      
+
       // Profile
       'profile': 'Profile',
       'upgrade': 'Upgrade to GoReport Pro',
@@ -39,7 +39,7 @@ class AppLocalizations {
       'change_lang': 'Change Language',
       'logout': 'Log out',
       'logout_confirm': 'Are you sure, you want to log out?',
-      
+
       // Login
       'welcome_back': 'Welcome Back!',
       'signin_subtitle': 'Sign in to your account',
@@ -65,7 +65,7 @@ class AppLocalizations {
       'profile_tab': 'Profile',
       'edit': 'Edit',
       'download': 'Download',
-      
+
       // Help Center
       'help_center': 'Help Center',
       'search_hint': 'Search the knowledge base...',
@@ -86,7 +86,7 @@ class AppLocalizations {
       // General
       'cancel': 'Batal',
       'done': 'Selesai',
-      
+
       // Profile
       'profile': 'Profil',
       'upgrade': 'Naik Taraf ke GoReport Pro',
@@ -142,7 +142,7 @@ class AppLocalizations {
       // General
       'cancel': 'Batal',
       'done': 'Selesai',
-      
+
       // Profile
       'profile': 'Profil',
       'upgrade': 'Tingkatkan ke GoReport Pro',
@@ -203,7 +203,7 @@ class AppLocalizations {
 }
 
 class LanguageNotifier extends ValueNotifier<Language> {
-  LanguageNotifier() : super(Language.languageList()[1]); 
+  LanguageNotifier() : super(Language.languageList()[1]);
 
   static const String _kLanguageCode = 'selected_language_code';
 
@@ -212,7 +212,7 @@ class LanguageNotifier extends ValueNotifier<Language> {
     final String? savedCode = prefs.getString(_kLanguageCode);
     if (savedCode != null) {
       final savedLanguage = Language.languageList().firstWhere(
-        (element) => element.languageCode == savedCode,
+            (element) => element.languageCode == savedCode,
         orElse: () => Language.languageList()[1],
       );
       value = savedLanguage;

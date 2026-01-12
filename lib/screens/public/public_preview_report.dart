@@ -10,6 +10,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 // --- COLORS ---
 const Color primaryGreen = Color(0xFF67E83D);
@@ -36,6 +38,13 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
   void initState() {
     super.initState();
     _isSaved = widget.report.isSaved ?? false;
+
+    // TEMPORARY: Force show a test summary to verify UI is working
+    setState(() {
+      _aiSummary =
+          'This is a test AI summary to verify the UI is working. The actual AI summary will replace this once the API call completes.';
+    });
+
     _generateAISummary();
   }
 
@@ -207,6 +216,12 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
   Future<void> _generateAISummary() async {
     setState(() => _isLoadingAISummary = true);
     try {
+      print('Starting AI summary generation for: ${widget.report.reportTitle}');
+      print('Category: ${widget.report.category}');
+      print('Summary: ${widget.report.summary}');
+      print('Objectives count: ${widget.report.objectives.length}');
+      print('Activities count: ${widget.report.activities.length}');
+
       final summary = await AISummaryService.generateReportSummaryWithRetry(
         reportTitle: widget.report.reportTitle,
         category: widget.report.category,
@@ -216,12 +231,40 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
         images:
             [], // Images not available in SavedReport, could be added later if needed
       );
+
+      print('AI Summary result: $summary');
+
       if (mounted) {
-        setState(() => _aiSummary = summary);
+        if (summary != null && summary.isNotEmpty) {
+          setState(() => _aiSummary = summary);
+          print('AI Summary set successfully');
+        } else {
+          // Use fallback summary if AI fails
+          final fallbackSummary = AISummaryService.generateFallbackSummary(
+            reportTitle: widget.report.reportTitle,
+            category: widget.report.category,
+            executiveSummary: widget.report.summary,
+            objectives: widget.report.objectives,
+            activities: widget.report.activities,
+          );
+          setState(() => _aiSummary = fallbackSummary);
+          print('Using fallback summary');
+        }
       }
     } catch (e) {
       print('Error generating AI summary: $e');
-      // Don't show error to user, just don't display the summary
+      // Use fallback summary even on error
+      if (mounted) {
+        final fallbackSummary = AISummaryService.generateFallbackSummary(
+          reportTitle: widget.report.reportTitle,
+          category: widget.report.category,
+          executiveSummary: widget.report.summary,
+          objectives: widget.report.objectives,
+          activities: widget.report.activities,
+        );
+        setState(() => _aiSummary = fallbackSummary);
+        print('Using fallback summary due to error');
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoadingAISummary = false);
@@ -423,31 +466,62 @@ class _PublicPreviewReportScreenState extends State<PublicPreviewReportScreen> {
 
   void _shareReport() async {
     try {
-      final String reportId = widget.report.id ?? '0';
-      final String reportTitle = widget.report.reportTitle ?? 'Report';
-      final String reportDescription =
-          widget.report.summary ?? 'No description available';
-      final String reportUrl = 'https://goreport.app/view/$reportId';
+      // Show loading indicator
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Text('Generating PDF...'),
+              ],
+            ),
+            duration: const Duration(seconds: 30),
+            backgroundColor: kDarkBlue,
+          ),
+        );
+      }
 
-      final String shareText =
-          '''
-📄 $reportTitle
+      // Generate PDF document
+      final pdf = await _generatePdfDocument();
+      final bytes = await pdf.save();
+
+      // Get temporary directory to save the PDF
+      final directory = await getTemporaryDirectory();
+      final fileName = '${widget.report.reportTitle ?? 'Report'}.pdf';
+      final file = File('${directory.path}/$fileName');
+
+      // Write PDF to file
+      await file.writeAsBytes(bytes);
+
+      // Clear loading indicator
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+      }
+
+      // Share the PDF file
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        subject: widget.report.reportTitle ?? 'Report',
+        text:
+            '''📄 ${widget.report.reportTitle ?? 'Report'}
 
 👤 Author: ${widget.report.author ?? 'Unknown'}
-📅 Created: ${widget.report.createdAt ?? 'N/A'}
-⬇️ Downloads: ${widget.report.downloads ?? 0}
+📅 Created: ${DateFormat('yyyy-MM-dd').format(widget.report.createdAt)}
 
-$reportDescription
-
-🔗 View full report here:
-$reportUrl
-
-Shared via GoReport
-''';
-
-      await Share.share(shareText, subject: reportTitle);
+Shared via GoReport''',
+      );
     } catch (e) {
       if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to share report: $e'),

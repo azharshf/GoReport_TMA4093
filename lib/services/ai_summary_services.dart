@@ -7,31 +7,33 @@ class AISummaryService {
   static const String _model = 'openai/gpt-oss-20b';
 
   static const String _apiKey =
-      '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';
+      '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';
 
   static const String _systemPrompt = '''
-You are a professional report summarization assistant. Your purpose is to create concise, informative summaries of complete project reports.
+You are a professional content summarization assistant. Your purpose is to create concise, digestible summaries of executive summaries.
 
 Your tasks:
-1. Analyze all aspects of the report (title, category, summary, objectives, activities, images)
-2. Create a comprehensive but concise summary (2-3 paragraphs maximum)
-3. Capture the essence of what the project is about
-4. Highlight key achievements and activities
+1. Analyze the executive summary provided
+2. Create a shorter, more scannable version (100-150 words)
+3. Distill key points and main ideas
+4. Make content more accessible and easier to understand
 5. Maintain a professional and clear tone
 6. Focus on the most important information
-7. Make it suitable for quick reading and understanding
+7. Make it suitable for quick previews and search results
 
 Guidelines:
-- Keep the summary between 150-250 words
+- Keep the summary between 100-150 words
 - Use professional language
 - Be objective and factual
-- Include measurable outcomes when available
+- Do not just copy the original content - actually summarize
 - Make it engaging and informative
-- Suitable for public display and search results
+- Suitable for public display and quick understanding
+- Focus on readability and scannability
+- No need to mention anything about the objectives and activities
 ''';
 
-  /// Generate a comprehensive AI summary of the entire report
-  /// This summary will be saved as a separate field in Firestore
+  /// Generate AI summary by summarizing only the executive summary
+  /// This creates a concise version of the existing summary
   static Future<String?> generateReportSummary({
     required String reportTitle,
     required String? category,
@@ -41,62 +43,29 @@ Guidelines:
     List<Map<String, dynamic>>? images,
   }) async {
     try {
-      // Build a structured representation of the report
-      final objectivesText = objectives
-          .where((obj) => obj.isNotEmpty)
-          .map((obj) => '- $obj')
-          .join('\n');
-
-      final activitiesText = activities
-          .where(
-            (activity) =>
-        (activity['name'] ?? '').toString().isNotEmpty ||
-            (activity['description'] ?? '').toString().isNotEmpty,
-      )
-          .map((activity) {
-        final name = activity['name']?.toString() ?? 'Unnamed Activity';
-        final description = activity['description']?.toString() ?? '';
-        final date = activity['date']?.toString() ?? '';
-        return '- $name${description.isNotEmpty ? ": $description" : ""}${date.isNotEmpty ? " (Date: $date)" : ""}';
-      })
-          .join('\n');
-
-      final imagesText = images != null && images.isNotEmpty
-          ? images
-          .map((img) {
-        final caption = img['caption']?.toString() ?? '';
-        return caption.isNotEmpty ? '- Image: $caption' : '';
-      })
-          .where((text) => text.isNotEmpty)
-          .join('\n')
-          : '';
+      // Only use the executive summary for summarization
+      if (executiveSummary.isEmpty) {
+        return 'No executive summary available to summarize.';
+      }
 
       final userPrompt =
-      '''
-Create a comprehensive summary of the following project report. This summary will be used for quick previews, search results, and public display.
+          '''
+Please create a concise AI summary by summarizing the following executive summary. This AI summary should be shorter and more digestible than the original executive summary.
 
 Project Title: $reportTitle
 Category: ${category ?? 'Not specified'}
 
-Executive Summary:
-${executiveSummary.isNotEmpty ? executiveSummary : 'No executive summary provided'}
+Original Executive Summary:
+$executiveSummary
 
-Objectives:
-${objectivesText.isNotEmpty ? objectivesText : 'No objectives specified'}
+Please create a concise AI summary (50 - 100 words) that:
+1. Distills the key points from the executive summary
+2. Makes it more readable and easier to understand
+3. Captures the main purpose and outcomes
+4. Is suitable for quick previews and search results
+5. Uses clear, professional language
 
-Activities:
-${activitiesText.isNotEmpty ? activitiesText : 'No activities specified'}
-
-${imagesText.isNotEmpty ? 'Visual Documentation:\n$imagesText' : ''}
-
-Please provide a concise, comprehensive summary (150-250 words) that:
-1. Captures the essence of the entire report
-2. Highlights the main purpose and goals
-3. Summarizes key activities and their outcomes
-4. Emphasizes the project's impact or significance
-5. Is suitable for public display and quick understanding
-
-Write in a professional, clear, and engaging manner. This summary should give readers a complete overview of the report without needing to read the full document.
+Focus on making the content more accessible and scannable while preserving the essential information. Do not just copy the original summary - actually summarize and condense it.
 ''';
 
       final aiSummary = await _getAIResponse(userPrompt);
@@ -173,19 +142,19 @@ Write in a professional, clear, and engaging manner. This summary should give re
 
       final response = await http
           .post(
-        Uri.parse(_baseUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode(requestBody),
-      )
+            Uri.parse(_baseUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $_apiKey',
+            },
+            body: jsonEncode(requestBody),
+          )
           .timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Request timeout');
-        },
-      );
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw Exception('Request timeout');
+            },
+          );
 
       print('AI Summary Response status: ${response.statusCode}');
 

@@ -810,24 +810,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     );
   }
 
-  void _handleUpgradeToPro() =>
-      _showSnackBar('Upgrade to Pro coming soon!', primaryGreen);
 
-  void _showRateAppDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text("Rate App", style: GoogleFonts.poppins()),
-        content: Text("Coming soon!", style: GoogleFonts.poppins()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("OK"),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -901,13 +884,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                   onTap: _showChangePasswordDialog,
                                 ),
 
-                                _buildDivider(),
-                                _buildMenuItem(
-                                  icon: Icons.upgrade_rounded,
-                                  text: "Upgrade to Pro",
-                                  iconColor: primaryGreen,
-                                  onTap: _handleUpgradeToPro,
-                                ),
+
                                 _buildDivider(),
                                 _buildMenuItem(
                                   icon: Icons.language,
@@ -955,13 +932,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                     ),
                                   ),
                                 ),
-                                _buildDivider(),
-                                _buildMenuItem(
-                                  icon: Icons.star_outline_rounded,
-                                  text: "Rate GoReport",
-                                  iconColor: Colors.orange,
-                                  onTap: _showRateAppDialog,
-                                ),
+
                                 _buildDivider(),
                                 _buildMenuItem(
                                   icon: Icons.lock_outline_rounded,
@@ -1021,7 +992,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         FadeInSlide(
                           delay: 0.4,
                           child: Text(
-                            "Version 1.0.4 • GoReport Public",
+                            "Version 1.0.4 • GoReport",
                             style: GoogleFonts.poppins(
                               color: Colors.grey[400],
                               fontSize: 12,
@@ -1721,7 +1692,7 @@ class AboutScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        "© 2026 GoReport Inc. All rights reserved.",
+                        "© 2026 Lettuboost Enterprise. All rights reserved.",
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: Colors.grey[400],

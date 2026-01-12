@@ -1,5 +1,6 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'notification_service.dart';
 
 class MemoService {
   // Use instanceFor with explicit URL to ensure correct region
@@ -32,6 +33,19 @@ class MemoService {
         'message': message,
         'timestamp': ServerValue.timestamp,
       });
+
+      // Create notification for all admins about the new memo
+      try {
+        await NotificationService.notifyNewMemo(
+          memoId: memoRef.key ?? reportId,
+          reportId: reportId,
+          sender: userName,
+          message: message,
+        );
+      } catch (notifError) {
+        // Don't fail the memo send if notification fails
+        print('Warning: Failed to create notification for memo: $notifError');
+      }
     } catch (e) {
       throw Exception('Failed to send memo: $e');
     }

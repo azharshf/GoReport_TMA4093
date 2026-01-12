@@ -7,7 +7,7 @@ class ChatbotAIService {
   static const String _model = 'openai/gpt-oss-20b';
 
   static const String _apiKey =
-      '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';
+      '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';
 
   static const String _systemPrompt = '''
 You are a professional text improvement assistant. Your ONLY purpose is to help users with:
@@ -32,7 +32,9 @@ If the user's request is outside your scope, respond with:
 ''';
 
   static Future<String> getResponse(
-      String userMessage, List<Map<String, String>> conversationHistory) async {
+    String userMessage,
+    List<Map<String, String>> conversationHistory,
+  ) async {
     try {
       final messages = <Map<String, dynamic>>[
         {'role': 'system', 'content': _systemPrompt},

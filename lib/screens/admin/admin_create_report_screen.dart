@@ -435,8 +435,13 @@ class Activity {
 // ============ MAIN FORM ============
 class CreateReport extends StatefulWidget {
   final Map<String, dynamic>? existingReportData;
+  final bool autoOpenMemo;
 
-  const CreateReport({super.key, this.existingReportData});
+  const CreateReport({
+    super.key,
+    this.existingReportData,
+    this.autoOpenMemo = false,
+  });
   @override
   CreateReportState createState() => CreateReportState();
 }
@@ -480,6 +485,15 @@ class CreateReportState extends State<CreateReport> {
 
     _projectTitleController.addListener(_onFieldChanged);
     _summaryController.addListener(_onFieldChanged);
+
+    // Auto-open memo if requested
+    if (widget.autoOpenMemo && _currentReportId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _currentReportId != null) {
+          showInternalMemoBottomSheet(context, reportId: _currentReportId!);
+        }
+      });
+    }
   }
 
   Future<void> _fetchAdminFullName() async {

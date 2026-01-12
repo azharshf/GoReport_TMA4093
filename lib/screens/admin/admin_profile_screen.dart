@@ -36,7 +36,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _userName = "Loading...";
   String _userEmail = "Loading...";
   String _userPhone = "+60 12-345 6789";
-  bool _notificationsEnabled = true;
   bool _isLoading = true;
   File? _profileImage;
   final ImagePicker _picker = ImagePicker();
@@ -123,7 +122,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (pickedFile != null) {
         final directory = await getApplicationDocumentsDirectory();
-        final String fileName = 'admin_profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final String fileName =
+            'admin_profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
         final String newPath = path.join(directory.path, fileName);
         final File localImage = await File(pickedFile.path).copy(newPath);
         final prefs = await SharedPreferences.getInstance();
@@ -168,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final currentPassController = TextEditingController();
     final newPassController = TextEditingController();
     final confirmPassController = TextEditingController();
-   
+
     bool isLoading = false;
     bool isObscureCurrent = true;
     bool isObscureNew = true;
@@ -180,7 +180,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
           return Dialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
             backgroundColor: Colors.white,
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -189,18 +191,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.blue[50], shape: BoxShape.circle),
-                    child: const Icon(Icons.lock_clock_outlined, color: kDarkBlue, size: 32),
+                    decoration: BoxDecoration(
+                      color: Colors.blue[50],
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.lock_clock_outlined,
+                      color: kDarkBlue,
+                      size: 32,
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  Text("Change Password", style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue)),
+                  Text(
+                    "Change Password",
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: kDarkBlue,
+                    ),
+                  ),
                   const SizedBox(height: 20),
 
                   _buildDialogTextField(
                     controller: currentPassController,
                     hint: "Current Password",
                     isObscure: isObscureCurrent,
-                    onToggle: () => setDialogState(() => isObscureCurrent = !isObscureCurrent)
+                    onToggle: () => setDialogState(
+                      () => isObscureCurrent = !isObscureCurrent,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -208,7 +226,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     controller: newPassController,
                     hint: "New Password",
                     isObscure: isObscureNew,
-                    onToggle: () => setDialogState(() => isObscureNew = !isObscureNew)
+                    onToggle: () =>
+                        setDialogState(() => isObscureNew = !isObscureNew),
                   ),
                   const SizedBox(height: 12),
 
@@ -216,88 +235,149 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     controller: confirmPassController,
                     hint: "Confirm New Password",
                     isObscure: isObscureConfirm,
-                    onToggle: () => setDialogState(() => isObscureConfirm = !isObscureConfirm)
+                    onToggle: () => setDialogState(
+                      () => isObscureConfirm = !isObscureConfirm,
+                    ),
                   ),
-                 
+
                   const SizedBox(height: 24),
-                 
+
                   Row(
                     children: [
                       Expanded(
                         child: TextButton(
-                          onPressed: isLoading ? null : () => Navigator.pop(context),
-                          child: Text("Cancel", style: GoogleFonts.poppins(color: Colors.grey[600], fontWeight: FontWeight.w600)),
+                          onPressed: isLoading
+                              ? null
+                              : () => Navigator.pop(context),
+                          child: Text(
+                            "Cancel",
+                            style: GoogleFonts.poppins(
+                              color: Colors.grey[600],
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: isLoading ? null : () async {
-                            if (newPassController.text != confirmPassController.text) {
-                              _showSnackBar("New passwords do not match", kRedLogout);
-                              return;
-                            }
-                            if (newPassController.text.length < 6) {
-                              _showSnackBar("Password must be at least 6 characters", kRedLogout);
-                              return;
-                            }
-                            if (currentPassController.text.isEmpty) {
-                              _showSnackBar("Please enter your current password", kRedLogout);
-                              return;
-                            }
+                          onPressed: isLoading
+                              ? null
+                              : () async {
+                                  if (newPassController.text !=
+                                      confirmPassController.text) {
+                                    _showSnackBar(
+                                      "New passwords do not match",
+                                      kRedLogout,
+                                    );
+                                    return;
+                                  }
+                                  if (newPassController.text.length < 6) {
+                                    _showSnackBar(
+                                      "Password must be at least 6 characters",
+                                      kRedLogout,
+                                    );
+                                    return;
+                                  }
+                                  if (currentPassController.text.isEmpty) {
+                                    _showSnackBar(
+                                      "Please enter your current password",
+                                      kRedLogout,
+                                    );
+                                    return;
+                                  }
 
-                            setDialogState(() => isLoading = true);
+                                  setDialogState(() => isLoading = true);
 
-                            try {
-                              User? user = FirebaseAuth.instance.currentUser;
-                              if (user != null && user.email != null) {
-                                AuthCredential credential = EmailAuthProvider.credential(
-                                  email: user.email!,
-                                  password: currentPassController.text,
-                                );
-                                await user.reauthenticateWithCredential(credential);
-                                await user.updatePassword(newPassController.text);
+                                  try {
+                                    User? user =
+                                        FirebaseAuth.instance.currentUser;
+                                    if (user != null && user.email != null) {
+                                      AuthCredential credential =
+                                          EmailAuthProvider.credential(
+                                            email: user.email!,
+                                            password:
+                                                currentPassController.text,
+                                          );
+                                      await user.reauthenticateWithCredential(
+                                        credential,
+                                      );
+                                      await user.updatePassword(
+                                        newPassController.text,
+                                      );
 
-                                if (mounted) {
-                                  Navigator.pop(context);
-                                  _showSnackBar("Password updated successfully!", primaryGreen);
-                                }
-                              } else {
-                                _showSnackBar("Error: No active user found", kRedLogout);
-                              }
-                            } on FirebaseAuthException catch (e) {
-                              String err = "Update failed";
-                              if (e.code == 'wrong-password') err = "Current password is incorrect";
-                              if (e.code == 'weak-password') err = "New password is too weak";
-                              _showSnackBar(err, kRedLogout);
-                            } catch (e) {
-                              _showSnackBar("An error occurred. Please try again.", kRedLogout);
-                            } finally {
-                              if (mounted) setDialogState(() => isLoading = false);
-                            }
-                          },
+                                      if (mounted) {
+                                        Navigator.pop(context);
+                                        _showSnackBar(
+                                          "Password updated successfully!",
+                                          primaryGreen,
+                                        );
+                                      }
+                                    } else {
+                                      _showSnackBar(
+                                        "Error: No active user found",
+                                        kRedLogout,
+                                      );
+                                    }
+                                  } on FirebaseAuthException catch (e) {
+                                    String err = "Update failed";
+                                    if (e.code == 'wrong-password')
+                                      err = "Current password is incorrect";
+                                    if (e.code == 'weak-password')
+                                      err = "New password is too weak";
+                                    _showSnackBar(err, kRedLogout);
+                                  } catch (e) {
+                                    _showSnackBar(
+                                      "An error occurred. Please try again.",
+                                      kRedLogout,
+                                    );
+                                  } finally {
+                                    if (mounted)
+                                      setDialogState(() => isLoading = false);
+                                  }
+                                },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: kDarkBlue,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           child: isLoading
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                            : Text("Update", style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)),
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  "Update",
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
             ),
           );
-        }
+        },
       ),
     );
   }
 
-  Widget _buildDialogTextField({required TextEditingController controller, required String hint, required bool isObscure, required VoidCallback onToggle}) {
+  Widget _buildDialogTextField({
+    required TextEditingController controller,
+    required String hint,
+    required bool isObscure,
+    required VoidCallback onToggle,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.grey[100],
@@ -311,9 +391,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           hintText: hint,
           hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 13),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
           suffixIcon: IconButton(
-            icon: Icon(isObscure ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: Colors.grey[400], size: 20),
+            icon: Icon(
+              isObscure
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+              color: Colors.grey[400],
+              size: 20,
+            ),
             onPressed: onToggle,
           ),
         ),
@@ -339,151 +428,162 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: Text(
               t('profile'),
               style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: kDarkBlue
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: kDarkBlue,
               ),
             ),
           ),
           body: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-            child: Column(
-              children: [
-                // 1. PROFILE HEADER
-                FadeInSlide(
-                  delay: 0,
-                  child: _buildProfileHeader(),
-                ),
-
-                const SizedBox(height: 30),
-
-                // 2. SETTINGS SECTION
-                FadeInSlide(
-                  delay: 0.1,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 10,
+                  ),
                   child: Column(
                     children: [
-                      _buildSectionHeader("Account Settings"),
-                      _buildMenuContainer([
-                        _buildMenuItem(
-                          icon: Icons.person_outline_rounded,
-                          text: "Edit Profile",
-                          subtitle: "Name, Email, Phone, Photo",
-                          onTap: () => _showEditProfileSheet(),
+                      // 1. PROFILE HEADER
+                      FadeInSlide(delay: 0, child: _buildProfileHeader()),
+
+                      const SizedBox(height: 30),
+
+                      // 2. SETTINGS SECTION
+                      FadeInSlide(
+                        delay: 0.1,
+                        child: Column(
+                          children: [
+                            _buildSectionHeader("Account Settings"),
+                            _buildMenuContainer([
+                              _buildMenuItem(
+                                icon: Icons.person_outline_rounded,
+                                text: "Edit Profile",
+                                subtitle: "Name, Email, Phone, Photo",
+                                onTap: () => _showEditProfileSheet(),
+                              ),
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.lock_clock_outlined,
+                                text: "Change Password",
+                                subtitle: "Update security credentials",
+                                onTap: _showChangePasswordDialog,
+                              ),
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.language,
+                                text: t('change_lang'),
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const ChangeLanguageScreen(),
+                                  ),
+                                ),
+                              ),
+                            ]),
+                          ],
                         ),
-                        _buildDivider(),
-                        _buildMenuItem(
-                          icon: Icons.lock_clock_outlined,
-                          text: "Change Password",
-                          subtitle: "Update security credentials",
-                          onTap: _showChangePasswordDialog,
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      // 3. INFORMATION SECTION
+                      FadeInSlide(
+                        delay: 0.2,
+                        child: Column(
+                          children: [
+                            _buildSectionHeader("Information"),
+                            _buildMenuContainer([
+                              _buildMenuItem(
+                                icon: Icons.info_outline_rounded,
+                                text: "About GoReport",
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AboutScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.support_agent_rounded,
+                                text: t('help_center'),
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const HelpCenterScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.lock_outline_rounded,
+                                text: t('privacy'),
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const DataSecurityScreen(),
+                                  ),
+                                ),
+                              ),
+                            ]),
+                          ],
                         ),
-                        _buildDivider(),
-                        _buildMenuItem(
-                          icon: Icons.notifications_outlined,
-                          text: "Push Notifications",
-                          subtitle: _notificationsEnabled ? "On" : "Off",
-                          trailing: Switch(
-                            value: _notificationsEnabled,
-                            onChanged: (val) {
-                              setState(() => _notificationsEnabled = val);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(val ? "Notifications Enabled" : "Notifications Disabled"),
-                                    duration: const Duration(seconds: 1),
-                                    behavior: SnackBarBehavior.floating,
-                                    backgroundColor: kDarkBlue,
-                                  )
-                              );
-                            },
-                            activeColor: kDarkBlue,
-                            activeTrackColor: primaryGreen,
-                            inactiveThumbColor: Colors.white,
-                            inactiveTrackColor: Colors.grey[200],
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      // 4. LOGOUT
+                      FadeInSlide(
+                        delay: 0.3,
+                        child: TextButton(
+                          onPressed: () => _showLogoutDialog(context, t),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 16,
+                              horizontal: 30,
+                            ),
+                            backgroundColor: const Color(0xFFFFE5E5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                           ),
-                          onTap: () {},
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.logout_rounded,
+                                color: kRedLogout,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                t('logout'),
+                                style: GoogleFonts.poppins(
+                                  color: kRedLogout,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        _buildDivider(),
-                        _buildMenuItem(
-                          icon: Icons.language,
-                          text: t('change_lang'),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangeLanguageScreen())),
+                      ),
+
+                      const SizedBox(height: 30),
+                      FadeInSlide(
+                        delay: 0.4,
+                        child: Text(
+                          "Version 1.0.4 • GoReport",
+                          style: GoogleFonts.poppins(
+                            color: Colors.grey[400],
+                            fontSize: 12,
+                          ),
                         ),
-                      ]),
+                      ),
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 25),
-
-                // 3. INFORMATION SECTION
-                FadeInSlide(
-                  delay: 0.2,
-                  child: Column(
-                    children: [
-                      _buildSectionHeader("Information"),
-                      _buildMenuContainer([
-                        _buildMenuItem(
-                          icon: Icons.info_outline_rounded,
-                          text: "About GoReport",
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
-                        ),
-                        _buildDivider(),
-                        _buildMenuItem(
-                          icon: Icons.support_agent_rounded,
-                          text: t('help_center'),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpCenterScreen())),
-                        ),
-                        _buildDivider(),
-                        _buildMenuItem(
-                          icon: Icons.lock_outline_rounded,
-                          text: t('privacy'),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DataSecurityScreen())),
-                        ),
-                      ]),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 40),
-
-                // 4. LOGOUT
-                FadeInSlide(
-                  delay: 0.3,
-                  child: TextButton(
-                    onPressed: () => _showLogoutDialog(context, t),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 30),
-                      backgroundColor: const Color(0xFFFFE5E5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.logout_rounded, color: kRedLogout, size: 20),
-                        const SizedBox(width: 10),
-                        Text(
-                          t('logout'),
-                          style: GoogleFonts.poppins(color: kRedLogout, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 30),
-                FadeInSlide(
-                  delay: 0.4,
-                  child: Text(
-                    "Version 1.0.4 • GoReport Admin",
-                    style: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 12),
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
         );
       },
     );
@@ -504,11 +604,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
-                  ]
+                shape: BoxShape.circle,
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
               child: CircleAvatar(
                 radius: 55,
@@ -547,20 +651,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           _userName,
           style: GoogleFonts.poppins(
-              fontSize: 22, fontWeight: FontWeight.bold, color: kDarkBlue
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: kDarkBlue,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           _userEmail,
           style: GoogleFonts.poppins(
-              fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500
+            fontSize: 14,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w500,
           ),
         ),
         Text(
           _userPhone,
           style: GoogleFonts.poppins(
-              fontSize: 14, color: Colors.grey[500], fontWeight: FontWeight.w400
+            fontSize: 14,
+            color: Colors.grey[500],
+            fontWeight: FontWeight.w400,
           ),
         ),
       ],
@@ -575,7 +685,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Text(
           title.toUpperCase(),
           style: GoogleFonts.poppins(
-              fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[400], letterSpacing: 1.2
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[400],
+            letterSpacing: 1.2,
           ),
         ),
       ),
@@ -585,11 +698,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildMenuContainer(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-          color: kWhite,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))
-          ]
+        color: kWhite,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(children: children),
     );
@@ -614,8 +731,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFF5F6FA),
-                    borderRadius: BorderRadius.circular(12)
+                  color: const Color(0xFFF5F6FA),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: kDarkBlue, size: 22),
               ),
@@ -627,18 +744,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       text,
                       style: GoogleFonts.poppins(
-                          fontSize: 15, fontWeight: FontWeight.w600, color: kDarkBlue),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: kDarkBlue,
+                      ),
                     ),
                     if (subtitle != null)
                       Text(
                         subtitle,
                         style: GoogleFonts.poppins(
-                            fontSize: 12, fontWeight: FontWeight.w400, color: Colors.grey[500]),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.grey[500],
+                        ),
                       ),
                   ],
                 ),
               ),
-              trailing ?? Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey[300]),
+              trailing ??
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: Colors.grey[300],
+                  ),
             ],
           ),
         ),
@@ -647,7 +775,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildDivider() {
-    return Divider(height: 1, thickness: 1, color: Colors.grey[100], indent: 68, endIndent: 20);
+    return Divider(
+      height: 1,
+      thickness: 1,
+      color: Colors.grey[100],
+      indent: 68,
+      endIndent: 20,
+    );
   }
 
   // --- EDIT PROFILE SHEET ---
@@ -661,112 +795,166 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            return Container(
-              padding: EdgeInsets.only(
-                  left: 24, right: 24, top: 24,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 24
-              ),
-              decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(30))
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
-                  const SizedBox(height: 20),
-                  Text("Edit Profile", style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue)),
-                  const SizedBox(height: 20),
+        builder: (BuildContext context, StateSetter setModalState) {
+          return Container(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 24,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+            ),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  "Edit Profile",
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: kDarkBlue,
+                  ),
+                ),
+                const SizedBox(height: 20),
 
-                  // Image Picker in Modal
-                  Center(
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: Colors.grey[200],
-                          backgroundImage: _profileImage != null
-                              ? FileImage(_profileImage!) as ImageProvider
-                              : null,
-                          child: _profileImage == null
-                              ? const Icon(Icons.person, size: 40, color: Colors.grey)
-                              : null,
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: GestureDetector(
-                            onTap: () async {
-                              await _pickImage();
-                              setModalState(() {});
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: primaryGreen,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.edit,
-                                size: 14,
-                                color: kDarkBlue,
-                              ),
+                // Image Picker in Modal
+                Center(
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: Colors.grey[200],
+                        backgroundImage: _profileImage != null
+                            ? FileImage(_profileImage!) as ImageProvider
+                            : null,
+                        child: _profileImage == null
+                            ? const Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Colors.grey,
+                              )
+                            : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: GestureDetector(
+                          onTap: () async {
+                            await _pickImage();
+                            setModalState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: primaryGreen,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.edit,
+                              size: 14,
+                              color: kDarkBlue,
                             ),
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                _buildTextField(
+                  "Full Name",
+                  nameController,
+                  Icons.person_outline,
+                ),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  "Email Address",
+                  emailController,
+                  Icons.email_outlined,
+                ),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  "Phone Number",
+                  phoneController,
+                  Icons.phone_outlined,
+                ),
+
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      setState(() {
+                        _userName = nameController.text;
+                        _userEmail = emailController.text;
+                        _userPhone = phoneController.text;
+                      });
+
+                      await _saveProfileData(
+                        nameController.text,
+                        emailController.text,
+                        phoneController.text,
+                      );
+
+                      if (mounted) Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kDarkBlue,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      "Save Changes",
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  _buildTextField("Full Name", nameController, Icons.person_outline),
-                  const SizedBox(height: 16),
-                  _buildTextField("Email Address", emailController, Icons.email_outlined),
-                  const SizedBox(height: 16),
-                  _buildTextField("Phone Number", phoneController, Icons.phone_outlined),
-
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        setState(() {
-                          _userName = nameController.text;
-                          _userEmail = emailController.text;
-                          _userPhone = phoneController.text;
-                        });
-
-                        await _saveProfileData(
-                          nameController.text,
-                          emailController.text,
-                          phoneController.text,
-                        );
-
-                        if (mounted) Navigator.pop(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kDarkBlue,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: Text("Save Changes", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                    ),
-                  )
-                ],
-              ),
-            );
-          }
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, IconData icon) {
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller,
+    IconData icon,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[700])),
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey[700],
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -774,8 +962,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             prefixIcon: Icon(icon, color: Colors.grey[400], size: 20),
             filled: true,
             fillColor: Colors.grey[50],
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
           ),
           style: GoogleFonts.poppins(color: kDarkBlue),
         ),
@@ -795,19 +989,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: kRedLogout.withOpacity(0.1), shape: BoxShape.circle), child: const Icon(Icons.logout, color: kRedLogout, size: 32)),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: kRedLogout.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.logout, color: kRedLogout, size: 32),
+              ),
               const SizedBox(height: 20),
-              Text(t('logout'), style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: kDarkBlue)),
+              Text(
+                t('logout'),
+                style: GoogleFonts.poppins(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: kDarkBlue,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text(t('logout_confirm') == 'logout_confirm' ? "Are you sure you want to log out?" : t('logout_confirm'), textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey)),
+              Text(
+                t('logout_confirm') == 'logout_confirm'
+                    ? "Are you sure you want to log out?"
+                    : t('logout_confirm'),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
+              ),
               const SizedBox(height: 30),
               Row(
                 children: [
-                  Expanded(child: TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'), style: GoogleFonts.poppins(color: Colors.grey[600], fontWeight: FontWeight.w600)))),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(
+                        t('cancel'),
+                        style: GoogleFonts.poppins(
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 12),
-                  Expanded(child: ElevatedButton(onPressed: () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const LoginScreen()), (route) => false), style: ElevatedButton.styleFrom(backgroundColor: kRedLogout, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Text(t('logout'), style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)))),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                        (route) => false,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kRedLogout,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        t('logout'),
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
-              )
+              ),
             ],
           ),
         ),
@@ -848,9 +1097,21 @@ class AboutScreen extends StatelessWidget {
     ];
 
     final List<SocialLink> socialLinks = [
-      SocialLink(icon: Icons.language_rounded, label: "Website", url: "https://goreport.com"),
-      SocialLink(icon: Icons.email_rounded, label: "Email", url: "mailto:support@goreport.com"),
-      SocialLink(icon: Icons.phone_rounded, label: "Call Us", url: "tel:+12345678900"),
+      SocialLink(
+        icon: Icons.language_rounded,
+        label: "Website",
+        url: "https://goreport.com",
+      ),
+      SocialLink(
+        icon: Icons.email_rounded,
+        label: "Email",
+        url: "mailto:support@goreport.com",
+      ),
+      SocialLink(
+        icon: Icons.phone_rounded,
+        label: "Call Us",
+        url: "tel:+12345678900",
+      ),
     ];
 
     return Scaffold(
@@ -878,24 +1139,32 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(Icons.arrow_back_ios_new, 
-                    size: 16, color: kDarkBlue),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 16,
+                  color: kDarkBlue,
+                ),
               ),
               onPressed: () => Navigator.pop(context),
             ),
-            title: Text("About GoReport", 
-                style: GoogleFonts.poppins(
-                  color: kDarkBlue, 
-                  fontWeight: FontWeight.bold, 
-                  fontSize: 18
-                )),
+            title: Text(
+              "About GoReport",
+              style: GoogleFonts.poppins(
+                color: kDarkBlue,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
             centerTitle: true,
           ),
 
           // Main Content
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 16,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -941,19 +1210,24 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
+
                   // App Name
-                  Text("GoReport", 
-                      style: GoogleFonts.poppins(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: kDarkBlue,
-                      )),
-                  
+                  Text(
+                    "GoReport",
+                    style: GoogleFonts.poppins(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: kDarkBlue,
+                    ),
+                  ),
+
                   // Version with badge
                   Container(
                     margin: const EdgeInsets.only(top: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: primaryGreen.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
@@ -961,15 +1235,20 @@ class AboutScreen extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.verified_rounded, 
-                            color: primaryGreen, size: 14),
+                        Icon(
+                          Icons.verified_rounded,
+                          color: primaryGreen,
+                          size: 14,
+                        ),
                         const SizedBox(width: 6),
-                        Text("Version 1.0.4 • Latest", 
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: primaryGreen,
-                            )),
+                        Text(
+                          "Version 1.0.4 • Latest",
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: primaryGreen,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1009,24 +1288,27 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(height: 40),
 
                   // Key Features Section
-                  Text("Key Features",
-                      style: GoogleFonts.poppins(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: kDarkBlue,
-                      )),
+                  Text(
+                    "Key Features",
+                    style: GoogleFonts.poppins(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: kDarkBlue,
+                    ),
+                  ),
                   const SizedBox(height: 20),
 
                   // Features Grid
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 1.1,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          childAspectRatio: 1.1,
+                        ),
                     itemCount: features.length,
                     itemBuilder: (context, index) {
                       final feature = features[index];
@@ -1042,21 +1324,20 @@ class AboutScreen extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [
-                          kDarkBlue.withOpacity(0.05),
-                          Colors.white,
-                        ],
+                        colors: [kDarkBlue.withOpacity(0.05), Colors.white],
                       ),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
                       children: [
-                        Text("Get in Touch",
-                            style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: kDarkBlue,
-                            )),
+                        Text(
+                          "Get in Touch",
+                          style: GoogleFonts.poppins(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: kDarkBlue,
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           "Have questions or feedback? We'd love to hear from you.",
@@ -1067,7 +1348,7 @@ class AboutScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        
+
                         // Social Links
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1086,24 +1367,31 @@ class AboutScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.location_on_rounded, 
-                              size: 14, color: Colors.grey[400]),
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 14,
+                            color: Colors.grey[400],
+                          ),
                           const SizedBox(width: 6),
-                          Text("Lettuboost Enterprise",
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: Colors.grey[400],
-                              )),
+                          Text(
+                            "Lettuboost Enterprise",
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[400],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text("© 2026 GoReport Inc. All rights reserved.",
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.grey[400],
-                          )),
+                      Text(
+                        "© 2026 Lettuboost Enterprise. All rights reserved.",
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey[400],
+                        ),
+                      ),
                       const SizedBox(height: 20),
-                      
+
                       // App Store Badges (Optional)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1264,11 +1552,7 @@ class SocialLink {
   final String label;
   final String url;
 
-  SocialLink({
-    required this.icon,
-    required this.label,
-    required this.url,
-  });
+  SocialLink({required this.icon, required this.label, required this.url});
 }
 
 // --- ANIMATION HELPER ---
@@ -1285,7 +1569,10 @@ class FadeInSlide extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         double delayedValue = (value - (delay * 0.2)).clamp(0.0, 1.0);
-        delayedValue = (delayedValue * (1 / (1 - (delay * 0.2)))).clamp(0.0, 1.0);
+        delayedValue = (delayedValue * (1 / (1 - (delay * 0.2)))).clamp(
+          0.0,
+          1.0,
+        );
         return Opacity(
           opacity: delayedValue,
           child: Transform.translate(

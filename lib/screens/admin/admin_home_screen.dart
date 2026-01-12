@@ -18,6 +18,7 @@ import 'admin_create_report_screen.dart';
 
 // --- SERVICES IMPORTS ---
 import 'package:go_report/services/firebase_service.dart';
+import 'package:go_report/services/notification_service.dart';
 
 // --- LOCALIZATION IMPORTS ---
 import '../common/change_language_screen.dart';
@@ -61,12 +62,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
   Map<String, int> _categoryCounts = {};
   Map<int, int> _monthlyCounts = {}; // Key: Month Index (1-12), Value: Count
 
+  // Stream subscription for real-time updates
+  var _reportsSubscription;
+
   @override
   void initState() {
     super.initState();
     _setGreeting();
     _fetchUserData();
-    _fetchDashboardData();
+    _setupReportsListener();
+  }
+
+  @override
+  void dispose() {
+    _reportsSubscription?.cancel();
+    super.dispose();
   }
 
   // --- LOGIC: TIME GREETING ---
@@ -109,7 +119,19 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
     }
   }
 
-  // --- LOGIC: FETCH DASHBOARD DATA ---
+  // --- LOGIC: SETUP REAL-TIME LISTENER FOR REPORTS ---
+  void _setupReportsListener() {
+    setState(() => _isLoading = true);
+    _reportsSubscription = FirebaseFirestore.instance
+        .collection('reports')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .listen((QuerySnapshot snapshot) {
+          _processDashboardData(snapshot);
+        });
+  }
+
+  // --- LOGIC: FETCH DASHBOARD DATA (kept for manual refresh) ---
   Future<void> _fetchDashboardData() async {
     setState(() => _isLoading = true);
     try {
@@ -117,7 +139,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           .collection('reports')
           .orderBy('createdAt', descending: true)
           .get();
+      _processDashboardData(snapshot);
+    } catch (e) {
+      debugPrint("Error fetching dashboard data: $e");
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
+  // --- LOGIC: PROCESS DASHBOARD DATA ---
+  void _processDashboardData(QuerySnapshot snapshot) {
+    try {
       final docs = snapshot.docs;
 
       // 1. Calculate Status Counts
@@ -199,7 +230,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
         });
       }
     } catch (e) {
-      debugPrint("Error fetching dashboard data: $e");
+      debugPrint("Error processing dashboard data: $e");
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -431,32 +462,74 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                     ),
                   ],
                 ),
-                BouncyBtn(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const NotificationScreen(),
-                    ),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.grey[200]!),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.05),
-                          blurRadius: 10,
+                StreamBuilder<int>(
+                  stream: NotificationService.getUnreadCountStream(),
+                  builder: (context, snapshot) {
+                    final unreadCount = snapshot.data ?? 0;
+                    return BouncyBtn(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationScreen(),
                         ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: kDarkBlue,
-                      size: 26,
-                    ),
-                  ),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.grey[200]!),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.grey.withOpacity(0.05),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: kDarkBlue,
+                              size: 26,
+                            ),
+                          ),
+                          if (unreadCount > 0)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: kRed,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 20,
+                                  minHeight: 20,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    unreadCount > 99 ? '99+' : '$unreadCount',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

@@ -54,8 +54,8 @@ class ProgramFirestoreService {
 
   // 2. READ (Stream)
   Stream<QuerySnapshot> getPrograms() {
-    // Orders by date so the list is always sorted
-    return _programsCollection.orderBy('date', descending: false).snapshots();
+    // Orders by date so the list is always sorted (newest first)
+    return _programsCollection.orderBy('date', descending: true).snapshots();
   }
 
   // 3. UPDATE
@@ -102,10 +102,12 @@ class ProgramFirestoreService {
 class ProgramSchedule extends StatefulWidget {
   // --- ADDED FLAG FOR TAB COMPATIBILITY ---
   final bool enableBackButton;
+  final String? autoOpenProgramId;
 
   const ProgramSchedule({
     super.key,
     this.enableBackButton = true, // Defaults to true (show back button)
+    this.autoOpenProgramId,
   });
 
   @override
@@ -133,6 +135,34 @@ class _ProgramScheduleState extends State<ProgramSchedule> {
         _currentPage = 1;
       });
     });
+
+    // Auto-open program edit sheet if programId is provided
+    if (widget.autoOpenProgramId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted) {
+          await _autoOpenProgramSheet(widget.autoOpenProgramId!);
+        }
+      });
+    }
+  }
+
+  Future<void> _autoOpenProgramSheet(String programId) async {
+    try {
+      // Fetch the program data from Firestore
+      final programDoc = await FirebaseFirestore.instance
+          .collection('programs')
+          .doc(programId)
+          .get();
+
+      if (programDoc.exists && mounted) {
+        final programData = programDoc.data();
+        if (programData != null) {
+          _showProgramSheet(existingData: programData, docId: programId);
+        }
+      }
+    } catch (e) {
+      print('Error auto-opening program: $e');
+    }
   }
 
   @override

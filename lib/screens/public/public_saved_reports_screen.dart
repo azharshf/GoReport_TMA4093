@@ -37,42 +37,17 @@ class _PublicSavedReportsScreenState extends State<PublicSavedReportsScreen> {
   SortOption _currentSort = SortOption.newest;
   final TextEditingController _searchController = TextEditingController();
 
-  // Dynamic filters based on available data
-  List<String> _filters = ['All'];
+  // Static filters matching public_home_screen
+  final List<String> _filters = [
+    'All',
+    'Project Report',
+    'Progress Report',
+    'Activity Report',
+    'Event Report',
+  ];
 
   // Keep local state for expansion
   final Set<String> _expandedIds = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _generateFilters();
-  }
-
-  // Ensure filters update if the parent passes a new list (e.g., after unsaving)
-  @override
-  void didUpdateWidget(PublicSavedReportsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.savedReports != oldWidget.savedReports) {
-      _generateFilters();
-    }
-  }
-
-  void _generateFilters() {
-    Set<String> categories = {'All'};
-    for (var report in widget.savedReports) {
-      if (report.category.isNotEmpty) {
-        categories.add(report.category);
-      }
-    }
-    setState(() {
-      _filters = categories.toList();
-      // Reset filter if the selected category no longer exists
-      if (!_filters.contains(_selectedFilter)) {
-        _selectedFilter = 'All';
-      }
-    });
-  }
 
   List<SavedReport> get _filteredReports {
     // 1. Filter

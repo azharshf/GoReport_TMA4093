@@ -135,6 +135,7 @@ class NotificationService {
   // Create notification for new memo chat
   static Future<void> notifyNewMemo({
     required String memoId,
+    required String reportId,
     required String sender,
     required String message,
   }) async {
@@ -147,7 +148,7 @@ class NotificationService {
           : message,
       relatedId: memoId,
       relatedType: 'memo',
-      metadata: {'sender': sender},
+      metadata: {'sender': sender, 'reportId': reportId},
     );
   }
 

@@ -38,6 +38,9 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
   bool _isSearchActive = false;
   bool _showScrollToTop = false; // State for FAB visibility
 
+  // Real-time subscription for reports updates
+  var _reportsSubscription;
+
   // Firebase Data
   List<Map<String, dynamic>> _allReports = [];
   bool _isLoading = true;
@@ -58,8 +61,59 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
         setState(() => _showScrollToTop = false);
       }
     });
+    _setupReportsListener();
+  }
 
-    _loadReports();
+  void _setupReportsListener() {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    _reportsSubscription = FirebaseFirestore.instance
+        .collection('reports')
+        .orderBy('updatedAt', descending: true)
+        .snapshots()
+        .listen(
+          (QuerySnapshot snapshot) {
+            final mapped = snapshot.docs.map((doc) {
+              final report = doc.data() as Map<String, dynamic>;
+              final isActive = report['isActive'] ?? false;
+              String status = report['status'] ?? 'Draft';
+              if (isActive) status = 'Published';
+
+              return {
+                'id': doc.id,
+                'title': report['reportTitle'] ?? 'Untitled Report',
+                'type': report['category'] ?? 'General',
+                'status': status,
+                'date': _formatDate(report['createdAt']),
+                'downloads': report['downloads'] ?? 0,
+                'visibility': isActive ? 'Public' : 'Team',
+                'isActive': isActive,
+                'isExpanded': false,
+                // Keep raw data for editing
+                'raw_description': report['description'],
+                'raw_author': report['authorName'],
+              };
+            }).toList();
+
+            if (mounted) {
+              setState(() {
+                _allReports = mapped;
+                _isLoading = false;
+              });
+            }
+          },
+          onError: (e) {
+            if (mounted) {
+              setState(() {
+                _errorMessage = 'Failed to load reports: $e';
+                _isLoading = false;
+              });
+            }
+          },
+        );
   }
 
   Future<void> _loadReports() async {
@@ -124,6 +178,7 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
     _searchController.dispose();
     _scrollController.dispose();
     _searchFocusNode.dispose();
+    _reportsSubscription?.cancel();
     super.dispose();
   }
 
@@ -315,12 +370,6 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
                     expandedHeight: 240.0,
                     collapsedHeight: 70,
                     automaticallyImplyLeading: false,
-                    actions: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 24.0, top: 10),
-                        child: _buildSortButton(),
-                      ),
-                    ],
                     flexibleSpace: FlexibleSpaceBar(
                       collapseMode: CollapseMode.parallax,
                       background: Padding(
@@ -328,18 +377,24 @@ class _ReportsBacklogScreenState extends State<ReportsBacklogScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 60),
-                            Text(
-                              t('reports') == 'reports'
-                                  ? "Reports Backlog"
-                                  : t('reports'),
-                              style: GoogleFonts.poppins(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: kDarkBlue,
-                              ),
+                            const SizedBox(height: 45),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  t('reports') == 'reports'
+                                      ? "Reports Backlog"
+                                      : t('reports'),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    color: kDarkBlue,
+                                  ),
+                                ),
+                                _buildSortButton(),
+                              ],
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 15),
                             _buildSmartSearchBar(),
                           ],
                         ),
