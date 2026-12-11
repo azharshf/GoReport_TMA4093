@@ -6,6 +6,8 @@ class AICaptionService {
   static const String _apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
   // SIMULATED CR-04: read OpenRouter API key from dart-define
   static const String _apiKey = String.fromEnvironment('OPENROUTER_API_KEY');
+  // SIMULATED CR-02: model id moved to one named constant
+  static const String _model = 'google/gemini-3.5-flash';
 
   static Future<String> generateCaption(
     XFile imageFile,
@@ -42,7 +44,7 @@ class AICaptionService {
           'X-Title': 'Report Generator App',
         },
         body: jsonEncode({
-          'model': 'google/gemini-2.0-flash-001',
+          'model': _model,
           'messages': [
             {
               'role': 'user',
