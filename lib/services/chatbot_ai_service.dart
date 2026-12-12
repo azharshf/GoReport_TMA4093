@@ -7,7 +7,7 @@ class ChatbotAIService {
   static const String _model = 'openai/gpt-oss-20b';
 
   static const String _apiKey =
-      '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';
+    String.fromEnvironment('OPENROUTER_API_KEY');
 
   static const String _systemPrompt = '''
 You are a professional text improvement assistant. Your ONLY purpose is to help users with:
@@ -34,7 +34,12 @@ If the user's request is outside your scope, respond with:
   static Future<String> getResponse(
     String userMessage,
     List<Map<String, String>> conversationHistory,
-  ) async {
+   ) async {
+    if (_apiKey.isEmpty) {
+      return 'OpenRouter API key is missing. '
+          'Run the app with --dart-define=OPENROUTER_API_KEY=YOUR_KEY.';
+    }
+
     try {
       final messages = <Map<String, dynamic>>[
         {'role': 'system', 'content': _systemPrompt},
