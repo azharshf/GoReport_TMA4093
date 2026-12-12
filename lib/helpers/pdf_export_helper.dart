@@ -23,6 +23,13 @@ class PdfExportHelper {
     final images = reportData['images'] != null
         ? List<Map<String, dynamic>>.from(reportData['images'])
         : <Map<String, dynamic>>[];
+    // SIMULATED CR-03: header line shows category, author and created date
+    final category = reportData['category'] ?? 'N/A';
+    final author = reportData['reportAuthor'] ?? reportData['author'] ?? 'Unknown';
+    final created = reportData['createdAt'];
+    final createdText =
+        created == null ? '-' : DateFormat('dd MMM yyyy').format(created.toDate());
+    final headerDetails = '$category | $author | $createdText';
 
     // Prepare image bytes
     List<Uint8List> imageBytesList = [];
@@ -45,7 +52,7 @@ class PdfExportHelper {
         pageFormat: PdfPageFormat.a4,
         build: (pw.Context context) => [
           // Header
-          _buildHeader(reportTitle),
+          _buildHeader(reportTitle, headerDetails),
           pw.SizedBox(height: 10),
 
           // Executive Summary
@@ -72,12 +79,20 @@ class PdfExportHelper {
     );
   }
 
-  static pw.Widget _buildHeader(String title) {
+  // SIMULATED CR-03: header shows a details line under the title
+  static pw.Widget _buildHeader(String title, String details) {
     return pw.Header(
       level: 0,
-      child: pw.Text(
-        title,
-        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            title,
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(details, style: pw.TextStyle(fontSize: 10)),
+        ],
       ),
     );
   }
