@@ -49,9 +49,8 @@ class SavedReport {
       reportTitle: data['reportTitle'] ?? '',
       status: data['status'] ?? '',
       summary: data['summary'] ?? '',
-      // SIMULATED CR-01: read createdAt null-safely
+      // SIMULATED CR-01: read updatedAt null-safely
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      updatedAt: (data['updatedAt'] as Timestamp).toDate(),
       isExpanded: data['isExpanded'] ?? false,
       isSaved: data['isSaved'] ?? false,
       id: docId ?? data['id'] ?? '',
