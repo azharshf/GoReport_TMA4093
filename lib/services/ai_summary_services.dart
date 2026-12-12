@@ -7,7 +7,7 @@ class AISummaryService {
   static const String _model = 'openai/gpt-oss-20b';
 
   static const String _apiKey =
-      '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';
+      String.fromEnvironment('OPENROUTER_API_KEY');
 
   static const String _systemPrompt = '''
 You are a professional content summarization assistant. Your purpose is to create concise, digestible summaries of executive summaries.
@@ -124,7 +124,12 @@ Focus on making the content more accessible and scannable while preserving the e
 
   /// Core method to get AI response
   static Future<String> _getAIResponse(String userPrompt) async {
-    try {
+  if (_apiKey.isEmpty) {
+    return 'Error: OpenRouter API key is missing. '
+        'Run the app with --dart-define=OPENROUTER_API_KEY=YOUR_KEY.';
+  }
+
+  try {
       final messages = <Map<String, dynamic>>[
         {'role': 'system', 'content': _systemPrompt},
         {'role': 'user', 'content': userPrompt},
