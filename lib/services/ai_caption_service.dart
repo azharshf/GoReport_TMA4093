@@ -4,8 +4,8 @@ import 'package:http/http.dart' as http;
 
 class AICaptionService {
   static const String _apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
-  static const String _apiKey =
-       String.fromEnvironment('OPENROUTER_API_KEY');
+  // SIMULATED CR-04: read OpenRouter API key from dart-define
+  static const String _apiKey = String.fromEnvironment('OPENROUTER_API_KEY');
 
   static Future<String> generateCaption(
     XFile imageFile,
