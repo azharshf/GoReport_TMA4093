@@ -1,0 +1,84 @@
+// CR-04 verification (not committed to the app): service-level check of the
+// Issue #1 acceptance condition "without the key the services report a clear
+// error and send no request". Every HTTP call is caught by an in-memory
+// MockClient, so nothing reaches OpenRouter and no real key is used.
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_report/services/ai_caption_service.dart';
+import 'package:go_report/services/ai_summary_services.dart';
+import 'package:go_report/services/chatbot_ai_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
+
+class Obs {
+  int requests = 0;
+  Object? result;
+  Object? error;
+  final logs = <String>[];
+  String get all => '${error ?? ''}\n${result ?? ''}\n${logs.join('\n')}';
+}
+
+Future<Obs> observe(Future<Object?> Function() call) async {
+  final o = Obs();
+  await runZoned(
+    () => http.runWithClient(() async {
+      try {
+        o.result = await call();
+      } catch (e) {
+        o.error = e;
+      }
+    }, () => MockClient((req) async {
+      o.requests++;
+      return http.Response('{"choices":[{"message":{"content":"x"}}]}', 200);
+    })),
+    zoneSpecification: ZoneSpecification(
+      print: (self, parent, zone, line) => o.logs.add(line),
+    ),
+  );
+  return o;
+}
+
+void main() {
+  test('key is not defined in this run', () {
+    expect(const String.fromEnvironment('OPENROUTER_API_KEY'), isEmpty);
+  });
+
+  test('caption: throws clear error, sends no request', () async {
+    final o = await observe(() => AICaptionService.generateCaption(
+          XFile.fromData(Uint8List.fromList([1, 2, 3]), name: 'f.png'),
+          1,
+        ));
+    expect(o.requests, 0);
+    expect(o.error, isA<Exception>());
+    expect(o.error.toString(), contains('OpenRouter API key is missing'));
+    expect(o.error.toString(), contains('--dart-define=OPENROUTER_API_KEY'));
+    printOnFailure(o.all);
+  });
+
+  test('chatbot: returns clear message, sends no request', () async {
+    final o = await observe(
+        () => ChatbotAIService.getResponse('Improve this text.', []));
+    expect(o.requests, 0);
+    expect(o.error, isNull);
+    expect(o.result.toString(), contains('OpenRouter API key is missing'));
+  });
+
+  test('summary: returns null to caller, logs message, sends no request',
+      () async {
+    final o = await observe(() => AISummaryService.generateReportSummary(
+          reportTitle: 'CR-04 fixture',
+          category: 'Test',
+          executiveSummary: 'Fixture text.',
+          objectives: ['Check'],
+          activities: [],
+        ));
+    expect(o.requests, 0);
+    expect(o.logs.join('\n'), contains('OpenRouter API key is missing'));
+    // Recorded, not asserted: what the caller receives.
+    // ignore: avoid_print
+    print('summary result seen by caller: ${o.result}');
+  });
+}

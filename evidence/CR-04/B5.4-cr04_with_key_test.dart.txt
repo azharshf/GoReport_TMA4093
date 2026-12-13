@@ -1,0 +1,64 @@
+// CR-04 verification (not committed to the app): with a key supplied through
+// --dart-define, each service sends exactly one request carrying that key.
+// Run with a fake, non-secret value: --dart-define=OPENROUTER_API_KEY=FAKE_TEST_KEY
+// Every HTTP call is caught by an in-memory MockClient; nothing reaches OpenRouter.
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_report/services/ai_caption_service.dart';
+import 'package:go_report/services/ai_summary_services.dart';
+import 'package:go_report/services/chatbot_ai_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
+
+const fake = 'FAKE_TEST_KEY';
+
+Future<(int, bool, Object?)> observe(Future<Object?> Function() call) async {
+  var requests = 0;
+  var usedDefinedKey = true;
+  Object? result;
+  await http.runWithClient(() async {
+    try {
+      result = await call();
+    } catch (e) {
+      result = e;
+    }
+  }, () => MockClient((req) async {
+    requests++;
+    usedDefinedKey &= req.headers['Authorization'] == 'Bearer $fake' ||
+        req.headers['authorization'] == 'Bearer $fake';
+    return http.Response(
+        '{"choices":[{"message":{"content":"Mock reply"}}]}', 200);
+  }));
+  return (requests, usedDefinedKey, result);
+}
+
+void main() {
+  test('key comes from --dart-define (fake test value)', () {
+    expect(const String.fromEnvironment('OPENROUTER_API_KEY'), fake);
+  });
+  test('caption: 1 request with the defined key', () async {
+    final (n, ok, r) = await observe(() => AICaptionService.generateCaption(
+        XFile.fromData(Uint8List.fromList([1, 2, 3]), name: 'f.png'), 1));
+    expect(n, 1);
+    expect(ok, isTrue);
+    expect(r.toString(), contains('Mock reply'));
+  });
+  test('chatbot: 1 request with the defined key', () async {
+    final (n, ok, r) =
+        await observe(() => ChatbotAIService.getResponse('Improve this.', []));
+    expect(n, 1);
+    expect(ok, isTrue);
+    expect(r, 'Mock reply');
+  });
+  test('summary: 1 request with the defined key', () async {
+    final (n, ok, r) = await observe(() => AISummaryService.generateReportSummary(
+        reportTitle: 'CR-04 fixture', category: 'Test',
+        executiveSummary: 'Fixture text.', objectives: ['Check'],
+        activities: []));
+    expect(n, 1);
+    expect(ok, isTrue);
+    expect(r, 'Mock reply');
+  });
+}
