@@ -3,8 +3,11 @@ This is a github repository for GoReport App that we decide as our assignment fo
 
 ## Running the app
 
-To run the application, use the following command:
+To run the application, pass the OpenRouter API key at run time:
 
+<!-- SIMULATED CR-04: run command for the key -->
+```bash
 flutter run --dart-define=OPENROUTER_API_KEY=<your key>
+```
 
-Replace `<your key>` with your actual OpenRouter API key when running the application.
+Replace `<your key>` with your own OpenRouter API key. Never write the key in a source file, `.vscode/launch.json` or a commit.
