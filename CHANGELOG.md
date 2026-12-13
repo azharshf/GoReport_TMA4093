@@ -4,7 +4,8 @@ One entry per CR and per version, newest first.
 
 ## Unreleased
 
-CR entries are added here after each merge.
+### Added
+- **CR-03:** Add report metadata details to the generated PDF header (`PR #8`).
 
 ## v1.0-baseline
 
