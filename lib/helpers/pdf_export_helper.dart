@@ -25,10 +25,12 @@ class PdfExportHelper {
         : <Map<String, dynamic>>[];
     // SIMULATED CR-03: header line shows category, author and created date
     final category = reportData['category'] ?? 'N/A';
-    final author = reportData['reportAuthor'] ?? reportData['author'] ?? 'Unknown';
+    final author =
+        reportData['reportAuthor'] ?? reportData['author'] ?? 'Unknown';
     final created = reportData['createdAt'];
-    final createdText =
-        created == null ? '-' : DateFormat('dd MMM yyyy').format(created.toDate());
+    final createdText = created == null
+        ? '-'
+        : DateFormat('dd MMM yyyy').format(created.toDate());
     final headerDetails = '$category | $author | $createdText';
 
     // Prepare image bytes
