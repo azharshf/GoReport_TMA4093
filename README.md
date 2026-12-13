@@ -5,6 +5,7 @@ This is a github repository for GoReport App that we decide as our assignment fo
 
 To run the application, pass the OpenRouter API key at run time:
 
+<!-- SIMULATED CR-04: run command for the key -->
 ```bash
 flutter run --dart-define=OPENROUTER_API_KEY=<your key>
 ```
