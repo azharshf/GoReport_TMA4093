@@ -44,11 +44,13 @@ class SavedReport {
   factory SavedReport.fromMap(Map<String, dynamic> data, {String? docId}) {
     return SavedReport(
       category: data['category'] ?? '',
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      // SIMULATED CR-01: read createdAt null-safely
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       reportTitle: data['reportTitle'] ?? '',
       status: data['status'] ?? '',
       summary: data['summary'] ?? '',
-      updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      // SIMULATED CR-01: read updatedAt null-safely
+      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isExpanded: data['isExpanded'] ?? false,
       isSaved: data['isSaved'] ?? false,
       id: docId ?? data['id'] ?? '',
